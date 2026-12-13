@@ -1,0 +1,47 @@
+[tools]
+go = "1.27.4"
+node = "latest"
+
+[tasks.fmt]
+description = "Format Go source files"
+run = "gofmt -s -w ."
+
+[tasks.vet]
+description = "Run go vet across all packages"
+depends = ["build-frontend"]
+run = "go vet ./..."
+
+[tasks.test]
+description = "Run Go unit tests with race detector"
+run = "go test -race ./internal/..."
+
+[tasks.coverage]
+description = "Run unit tests and enforce >= 95% coverage across internal packages"
+run = """
+go test -race -coverprofile=coverage.out ./internal/...
+go tool cover -func=coverage.out
+TOTAL=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+echo "Total coverage: ${TOTAL}%"
+awk -v t="$TOTAL" 'BEGIN { if (t+0 < 95.0) { print "FAIL: coverage " t "% is below 95%"; exit 1 } else { print "PASS: coverage " t "% >= 95%" } }'
+"""
+
+[tasks.build-cli]
+description = "Build the latinwords CLI binary"
+run = "mkdir -p bin && go build -o bin/latinwords ./cmd/latinwords"
+
+[tasks.build-frontend]
+description = "Build the Wails frontend assets"
+run = "cd frontend && npm install && npm run build"
+
+[tasks.build-gui]
+description = "Build the Wails desktop GUI binary (Arch webkit2gtk-4.1)"
+depends = ["build-frontend"]
+run = "mkdir -p build/bin && go build -tags 'desktop,production,webkit2_41' -o build/bin/latinwords-gui ."
+
+[tasks.dev]
+description = "Run Wails live development server"
+run = "wails dev -skipbindings -tags webkit2_41"
+
+[tasks.check]
+description = "Run vet, coverage (>=95%), CLI build, and Wails GUI build"
+depends = ["vet", "coverage", "build-cli", "build-gui"]

@@ -1,0 +1,8 @@
+bin/
+build/bin/
+coverage.out
+frontend/dist/
+frontend/node_modules/
+frontend/wailsjs/
+*.exe
+*.out

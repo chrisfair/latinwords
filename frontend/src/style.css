@@ -1,0 +1,244 @@
+:root {
+  --bg: #12161e;
+  --surface: #1a202c;
+  --surface-2: #222a38;
+  --border: #2f3a4d;
+  --text: #ece7dc;
+  --muted: #a0a8b8;
+  --gold: #d4af63;
+  --gold-soft: rgba(212, 175, 99, 0.16);
+  --danger: #e06c75;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+.app-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.1rem;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--gold);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.stats-bar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.btn {
+  padding: 0.45rem 0.95rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--gold);
+}
+
+.btn.gold,
+.btn.active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+textarea,
+input[type="text"] {
+  width: 100%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.65rem 0.8rem;
+  font-size: 0.96rem;
+  font-family: inherit;
+}
+
+textarea:focus,
+input[type="text"]:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.sample-row {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.approx-box {
+  background: var(--surface-2);
+  border-left: 3px solid var(--gold);
+  border-radius: 7px;
+  padding: 0.8rem 1rem;
+  font-size: 1.02rem;
+  margin-bottom: 1rem;
+}
+
+.interlinear-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.tok-chip {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  min-width: 72px;
+}
+
+.tok-chip:hover,
+.tok-chip.selected {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.tok-latin {
+  display: block;
+  font-weight: 700;
+  color: var(--gold);
+  font-size: 0.95rem;
+}
+
+.tok-gloss {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.match-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.65rem;
+}
+
+.grammar-bar {
+  margin: 0.45rem 0;
+  padding: 0.4rem 0.65rem;
+  border-left: 3px solid var(--gold);
+  background: rgba(212, 175, 99, 0.08);
+  border-radius: 5px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.paradigm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  margin-top: 0.55rem;
+}
+
+.paradigm-table th,
+.paradigm-table td {
+  text-align: left;
+  padding: 0.42rem 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.paradigm-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.ctrl-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.ctrl-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--muted);
+  min-width: 50px;
+}
+
+.chip-sm {
+  font-size: 0.78rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.chip-sm.active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-weight: 700;
+}
