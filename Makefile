@@ -36,6 +36,7 @@ check: vet coverage build-cli build-gui
 install: build-cli build-gui
 	install -Dm755 bin/latinwords "$(DESTDIR)$(BINDIR)/latinwords"
 	install -Dm755 build/bin/latinwords-gui "$(DESTDIR)$(BINDIR)/latinwords-gui"
+	install -Dm644 packaging/latinwords.1 "$(DESTDIR)$(PREFIX)/share/man/man1/latinwords.1"
 	install -Dm644 packaging/latinwords.desktop "$(DESTDIR)$(PREFIX)/share/applications/latinwords.desktop"
 	install -Dm644 LICENSE "$(DESTDIR)$(PREFIX)/share/licenses/latinwords/LICENSE"
 

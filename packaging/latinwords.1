@@ -1,0 +1,122 @@
+.TH LATINWORDS 1 "2026-12-13" "latinwords 1.0.0" "User Commands"
+.SH NAME
+latinwords \- Go implementation of Whitaker's WORDS with plain-English grammar, full paradigms, and paragraph translation
+.SH SYNOPSIS
+.B latinwords
+.I command
+[\fIoptions\fR] [\fIarguments\fR]
+.br
+.B latinwords
+.I word
+.br
+.B latinwords-gui
+.SH DESCRIPTION
+.B latinwords
+is a Go implementation of William Whitaker's WORDS backed by his complete
+public-domain source files (\fBDICTLINE.GEN\fR, \fBINFLECTS.LAT\fR,
+\fBADDONS.LAT\fR, and \fBUNIQUES.LAT\fR).
+It decodes Latin morphology into plain-English grammatical descriptions,
+generates full noun, adjective, pronoun, and verb paradigms on demand,
+and translates whole Latin paragraphs into approximate word-for-word English
+with an interlinear breakdown.
+.PP
+Running
+.B latinwords-gui
+launches the Wails desktop interface backed by the same Go engine.
+.SH COMMANDS
+.TP
+.B lookup \fR[\fB--json\fR] [\fB--raw\fR] \fIword\fR
+Analyze a single Latin word and print ranked plain-English parses, dictionary
+principal parts, stem/ending splits, usage notes, and definitions.
+A bare word without a subcommand (\fBlatinwords\fR \fIword\fR) is a shortcut
+for \fBlookup\fR.
+.TP
+.B paradigm \fR[\fB--json\fR] [\fB--tense\fR \fITENSE\fR] [\fB--mood\fR \fIMOOD\fR] [\fB--voice\fR \fIVOICE\fR] [\fB--gender\fR \fIGENDER\fR] \fIword\fR
+Display the full declension (for nouns, adjectives, and pronouns) or full
+conjugation (for verbs) of \fIword\fR.
+Aliases: \fBdecline\fR, \fBconjugate\fR.
+.TP
+.B translate \fR[\fB--json\fR] [\fB--interlinear\fR] \fItext...\fR
+Translate a Latin sentence or paragraph into an approximate word-for-word
+English rendering. If no text is given or \fB-\fR is passed, Latin text is
+read from standard input.
+Alias: \fBtr\fR.
+.TP
+.B stats \fR[\fB--json\fR]
+Print counts of loaded Whitaker dictionary entries, inflection rules, unique
+forms, enclitics, prefixes, and suffixes.
+.TP
+.B repl
+Start an interactive session. Type a single word to look it up, a multi-word
+phrase to translate it, \fB:p \fIword\fR for its paradigm, \fB:t \fItext\fR
+for translation, or \fBquit\fR to exit.
+Alias: \fBinteractive\fR.
+.TP
+.B help
+Print concise usage information.
+.SH OPTIONS
+.TP
+.B --json
+Emit structured JSON output (supported by \fBlookup\fR, \fBparadigm\fR,
+\fBtranslate\fR, and \fBstats\fR).
+.TP
+.B --raw
+Include the original Whitaker shorthand code alongside the plain-English
+description (\fBlookup\fR).
+.TP
+.B --interlinear
+Print a word-by-word interlinear breakdown with glosses and grammar
+(\fBtranslate\fR).
+.TP
+.B --tense \fITENSE\fR
+Filter verb conjugation output to \fBPRES\fR, \fBIMPF\fR, \fBFUT\fR,
+\fBPERF\fR, \fBPLUP\fR, \fBFUTP\fR, or \fBALL\fR (default: \fBPRES\fR).
+.TP
+.B --mood \fIMOOD\fR
+Filter verb conjugation output to \fBIND\fR, \fBSUB\fR, \fBIMP\fR, or
+\fBALL\fR (default: \fBIND\fR).
+.TP
+.B --voice \fIVOICE\fR
+Filter verb conjugation output to \fBACTIVE\fR, \fBPASSIVE\fR, or \fBALL\fR
+(defaults to the verb's natural voice, e.g. \fBACTIVE\fR or \fBPASSIVE\fR for
+deponents).
+.TP
+.B --gender \fIGENDER\fR
+Filter adjective or pronoun declensions to \fBM\fR, \fBF\fR, \fBN\fR, or
+\fBALL\fR (default: \fBM\fR).
+.SH EXAMPLES
+.TP
+Look up a Latin verb with plain-English grammar and raw Whitaker code:
+.B latinwords lookup --raw sanctificetur
+.TP
+Show the full declension of a noun:
+.B latinwords paradigm dominus
+.TP
+Show all three genders of an adjective:
+.B latinwords paradigm --gender ALL magnus
+.TP
+Show the Present Passive Subjunctive conjugation of a verb:
+.B latinwords paradigm --tense PRES --mood SUB --voice PASSIVE sanctificetur
+.TP
+Translate a Vulgate passage with word-by-word breakdown:
+.B latinwords translate --interlinear "In principio creavit Deus caelum et terram."
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Word not found, indeclinable word requested for paradigm, or runtime error.
+.TP
+.B 2
+Invalid command, flag, or missing required argument.
+.SH AUTHOR
+Christopher Patrick Fair <christopherpatrickfair@gmail.com>
+.SH LICENSE
+MIT License. William Whitaker's WORDS source data (\fBDICTLINE.GEN\fR,
+\fBINFLECTS.LAT\fR, \fBADDONS.LAT\fR, \fBUNIQUES.LAT\fR) is in the Public
+Domain.
+.SH SEE ALSO
+.UR https://github.com/chrisfair/latinwords
+https://github.com/chrisfair/latinwords
+.UE

@@ -24,6 +24,7 @@ modules:
       - go test ./internal/...
       - go build -o /app/bin/latinwords ./cmd/latinwords
       - go build -tags "desktop,production,webkit2_41" -o /app/bin/latinwords-gui .
+      - install -Dm644 packaging/latinwords.1 /app/share/man/man1/latinwords.1
       - install -Dm644 packaging/flatpak/io.github.chrisfair.LatinWords.desktop /app/share/applications/io.github.chrisfair.LatinWords.desktop
       - install -Dm644 packaging/flatpak/io.github.chrisfair.LatinWords.metainfo.xml /app/share/metainfo/io.github.chrisfair.LatinWords.metainfo.xml
       - install -Dm644 packaging/flatpak/io.github.chrisfair.LatinWords.svg /app/share/icons/hicolor/scalable/apps/io.github.chrisfair.LatinWords.svg

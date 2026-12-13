@@ -1,6 +1,6 @@
 name: latinwords
 base: core24
-version: '0.1.0'
+version: '1.0.0'
 summary: Go Whitaker's WORDS with plain-English grammar, paradigms, and translator
 description: |
   A Go implementation of William Whitaker's WORDS using his complete
@@ -54,5 +54,6 @@ parts:
 
       go build -o "${CRAFT_PART_INSTALL}/bin/latinwords" ./cmd/latinwords
       go build -tags "desktop,production,webkit2_41" -o "${CRAFT_PART_INSTALL}/bin/latinwords-gui" .
+      install -Dm644 packaging/latinwords.1 "${CRAFT_PART_INSTALL}/usr/share/man/man1/latinwords.1"
       install -Dm644 packaging/latinwords.desktop "${CRAFT_PART_INSTALL}/usr/share/applications/latinwords.desktop"
       install -Dm644 LICENSE "${CRAFT_PART_INSTALL}/usr/share/licenses/latinwords/LICENSE"
