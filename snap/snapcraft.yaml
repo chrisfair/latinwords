@@ -1,0 +1,58 @@
+name: latinwords
+base: core24
+version: '0.1.0'
+summary: Go Whitaker's WORDS with plain-English grammar, paradigms, and translator
+description: |
+  A Go implementation of William Whitaker's WORDS using his complete
+  public-domain source files (DICTLINE.GEN, INFLECTS.LAT, ADDONS.LAT,
+  UNIQUES.LAT). Provides plain-English grammatical descriptions, full
+  noun/adjective/pronoun declensions, full verb conjugations, and
+  word-for-word Latin paragraph translation via both CLI (latinwords)
+  and a Wails desktop GUI (latinwords-gui).
+
+grade: stable
+confinement: strict
+license: MIT
+
+apps:
+  latinwords:
+    command: bin/latinwords
+    plugs:
+      - home
+  gui:
+    command: bin/latinwords-gui
+    desktop: usr/share/applications/latinwords.desktop
+    extensions: [gnome]
+    plugs:
+      - home
+      - network
+
+parts:
+  latinwords:
+    plugin: nil
+    source: .
+    build-snaps:
+      - go/latest/stable
+      - node/22/stable
+    build-packages:
+      - pkg-config
+      - libgtk-3-dev
+      - libwebkit2gtk-4.1-dev
+    stage-packages:
+      - libwebkit2gtk-4.1-0
+    override-build: |
+      cd frontend
+      npm ci --no-audit --no-fund
+      npm run build
+      cd ..
+
+      go test ./internal/...
+
+      mkdir -p "${CRAFT_PART_INSTALL}/bin"
+      mkdir -p "${CRAFT_PART_INSTALL}/usr/share/applications"
+      mkdir -p "${CRAFT_PART_INSTALL}/usr/share/licenses/latinwords"
+
+      go build -o "${CRAFT_PART_INSTALL}/bin/latinwords" ./cmd/latinwords
+      go build -tags "desktop,production,webkit2_41" -o "${CRAFT_PART_INSTALL}/bin/latinwords-gui" .
+      install -Dm644 packaging/latinwords.desktop "${CRAFT_PART_INSTALL}/usr/share/applications/latinwords.desktop"
+      install -Dm644 LICENSE "${CRAFT_PART_INSTALL}/usr/share/licenses/latinwords/LICENSE"

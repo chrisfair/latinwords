@@ -47,6 +47,16 @@ latinwords-gui
 yay -S latinwords
 ```
 
+## Snap
+
+Snap packaging lives in `snap/snapcraft.yaml` (core24) with automated builds in `.github/workflows/snap.yml`:
+
+```bash
+snap install latinwords
+latinwords lookup sanctificetur
+latinwords.gui
+```
+
 ## License
 
 Go and frontend source code are released under the MIT License (see `LICENSE`).
