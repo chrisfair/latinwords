@@ -1,0 +1,36 @@
+name: Build Flatpak
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-47
+      options: --privileged
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Go and Node SDK extensions
+        run: |
+          flatpak install --noninteractive --system flathub \
+            org.freedesktop.Sdk.Extension.golang//24.08 \
+            org.freedesktop.Sdk.Extension.node22//24.08
+
+      - name: Build Flatpak Bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: latinwords.flatpak
+          manifest-path: packaging/flatpak/io.github.chrisfair.LatinWords.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+
+      - name: Upload Flatpak bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: latinwords-flatpak
+          path: latinwords.flatpak

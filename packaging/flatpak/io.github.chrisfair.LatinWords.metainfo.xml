@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.chrisfair.LatinWords</id>
+  <name>LatinWords</name>
+  <summary>Go Whitaker's WORDS with plain-English grammar, paradigms, and translator</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.chrisfair">
+    <name>Christopher Patrick Fair</name>
+  </developer>
+  <description>
+    <p>
+      LatinWords is a Go implementation of William Whitaker's WORDS using his
+      complete public-domain source data (DICTLINE.GEN, INFLECTS.LAT, ADDONS.LAT,
+      and UNIQUES.LAT).
+    </p>
+    <p>
+      It decodes Latin morphology into plain-English grammatical descriptions,
+      generates full noun, adjective, pronoun, and verb paradigms on demand,
+      and translates whole Latin paragraphs into word-for-word English equivalents
+      with an interactive interlinear view.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.chrisfair.LatinWords.desktop</launchable>
+  <url type="homepage">https://github.com/chrisfair/latinwords</url>
+  <url type="bugtracker">https://github.com/chrisfair/latinwords/issues</url>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-13">
+      <description>
+        <p>Initial release with full Whitaker's WORDS source data, plain-English grammar descriptions, full declensions and conjugations, paragraph translator, CLI, and Wails desktop GUI.</p>
+      </description>
+    </release>
+  </releases>
+</component>

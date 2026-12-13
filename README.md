@@ -57,6 +57,15 @@ latinwords lookup sanctificetur
 latinwords.gui
 ```
 
+## Flatpak
+
+Flatpak packaging (`io.github.chrisfair.LatinWords`) lives in `packaging/flatpak/` with automated `.flatpak` bundle builds in `.github/workflows/flatpak.yml`:
+
+```bash
+flatpak install --user latinwords.flatpak
+flatpak run io.github.chrisfair.LatinWords
+```
+
 ## License
 
 Go and frontend source code are released under the MIT License (see `LICENSE`).

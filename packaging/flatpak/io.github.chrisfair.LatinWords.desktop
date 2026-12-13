@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=LatinWords
+Comment=Go Whitaker's WORDS with Plain-English Grammar, Paradigms & Paragraph Translation
+Exec=latinwords-gui
+Icon=io.github.chrisfair.LatinWords
+Terminal=false
+Type=Application
+Categories=Education;Languages;Utility;
+Keywords=latin;whitaker;dictionary;grammar;translation;

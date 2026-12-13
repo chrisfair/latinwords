@@ -1,0 +1,33 @@
+id: io.github.chrisfair.LatinWords
+runtime: org.gnome.Platform
+runtime-version: '47'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
+  - org.freedesktop.Sdk.Extension.node22
+command: latinwords-gui
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+
+modules:
+  - name: latinwords
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/golang/bin:/usr/lib/sdk/node22/bin
+      build-args:
+        - --share=network
+    build-commands:
+      - cd frontend && npm ci --no-audit --no-fund && npm run build
+      - go test ./internal/...
+      - go build -o /app/bin/latinwords ./cmd/latinwords
+      - go build -tags "desktop,production,webkit2_41" -o /app/bin/latinwords-gui .
+      - install -Dm644 packaging/flatpak/io.github.chrisfair.LatinWords.desktop /app/share/applications/io.github.chrisfair.LatinWords.desktop
+      - install -Dm644 packaging/flatpak/io.github.chrisfair.LatinWords.metainfo.xml /app/share/metainfo/io.github.chrisfair.LatinWords.metainfo.xml
+      - install -Dm644 packaging/flatpak/io.github.chrisfair.LatinWords.svg /app/share/icons/hicolor/scalable/apps/io.github.chrisfair.LatinWords.svg
+      - install -Dm644 LICENSE /app/share/licenses/latinwords/LICENSE
+    sources:
+      - type: dir
+        path: ../..
