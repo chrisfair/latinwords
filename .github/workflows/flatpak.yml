@@ -9,25 +9,28 @@ on:
 jobs:
   flatpak:
     runs-on: ubuntu-24.04
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-47
-      options: --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Go and Node SDK extensions
+      - name: Install Flatpak & Flatpak Builder
         run: |
-          flatpak install --noninteractive --system flathub \
-            org.freedesktop.Sdk.Extension.golang//24.08 \
-            org.freedesktop.Sdk.Extension.node22//24.08
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Install GNOME 49 Runtime & Go/Node SDK Extensions
+        run: |
+          flatpak install --user --noninteractive flathub \
+            org.gnome.Platform//49 \
+            org.gnome.Sdk//49 \
+            org.freedesktop.Sdk.Extension.golang//25.08 \
+            org.freedesktop.Sdk.Extension.node22//25.08
 
       - name: Build Flatpak Bundle
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          bundle: latinwords.flatpak
-          manifest-path: packaging/flatpak/io.github.chrisfair.LatinWords.yml
-          cache-key: flatpak-builder-${{ github.sha }}
+        run: |
+          flatpak-builder --user --force-clean --repo=repo build-dir packaging/flatpak/io.github.chrisfair.LatinWords.yml
+          flatpak build-bundle repo latinwords.flatpak io.github.chrisfair.LatinWords
 
       - name: Upload Flatpak bundle
         uses: actions/upload-artifact@v4
