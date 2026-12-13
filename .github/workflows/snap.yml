@@ -24,9 +24,10 @@ jobs:
           path: ${{ steps.build.outputs.snap }}
 
       - name: Publish to Snap Store
-        if: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+        if: ${{ env.HAS_SNAP_CREDS == 'true' }}
         uses: snapcore/action-publish@v1
         env:
+          HAS_SNAP_CREDS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: ${{ steps.build.outputs.snap }}
