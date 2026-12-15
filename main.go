@@ -24,11 +24,12 @@ func main() {
 	application := app.New(engine)
 
 	err = wails.Run(&options.App{
-		Title:     "LatinWords — Go Whitaker's WORDS",
-		Width:     1180,
-		Height:    820,
-		MinWidth:  840,
-		MinHeight: 600,
+		Title:            "LatinWords — Go Whitaker's WORDS",
+		Width:            1180,
+		Height:           820,
+		MinWidth:         840,
+		MinHeight:        600,
+		WindowStartState: options.Maximised,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

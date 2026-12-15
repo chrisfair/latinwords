@@ -23,9 +23,10 @@ body {
 }
 
 .app-shell {
-  max-width: 1120px;
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
-  padding: 1.25rem 1.5rem 2rem;
+  padding: 1.25rem clamp(1.25rem, 2.5vw, 2.5rem) 2rem;
 }
 
 .app-header {
