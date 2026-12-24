@@ -69,20 +69,20 @@ func (e *Engine) Analyze(word string) WordAnalysis {
 		}
 	}
 
-	// 4. Prefix fallback (only if no direct/enclitic/orthography matches found)
+	// 4. Prefix fallback (only if no direct/enclitic/orthography matches found),
+	//    including prefixed words with a trailing core enclitic (e.g. assumpsitque).
 	if len(matches) == 0 && len(norm) >= 5 {
-		for _, px := range e.prefixes {
-			if len(px.Text) < 2 || !strings.HasPrefix(norm, px.Text) {
-				continue
-			}
-			base := norm[len(px.Text):]
-			if len(base) < 3 {
-				continue
-			}
-			sub := e.matchStemEnding(base, "", px.Text, 0)
-			matches = append(matches, sub...)
-			if len(matches) >= 8 {
-				break
+		matches = append(matches, e.matchPrefixed(norm, "")...)
+		if len(matches) == 0 && len(norm) >= 6 {
+			for _, tk := range e.tackons {
+				if !isCoreTackon(tk.Text) || !strings.HasSuffix(norm, tk.Text) {
+					continue
+				}
+				base := norm[:len(norm)-len(tk.Text)]
+				if len(base) < 5 {
+					continue
+				}
+				matches = append(matches, e.matchPrefixed(base, tk.Text)...)
 			}
 		}
 	}
@@ -159,6 +159,146 @@ func (e *Engine) analyzeCore(norm, enclitic, prefix string) []ParseMatch {
 	return out
 }
 
+func (e *Engine) matchPrefixed(norm, enclitic string) []ParseMatch {
+	var out []ParseMatch
+	for _, px := range e.prefixes {
+		if len(px.Text) < 2 || !strings.HasPrefix(norm, px.Text) {
+			continue
+		}
+		base := norm[len(px.Text):]
+		if len(base) < 3 {
+			continue
+		}
+		if px.Connect != "" && !strings.HasPrefix(base, px.Connect) {
+			continue
+		}
+		sub := e.matchStemEnding(base, "", px.Text, 0)
+		if len(sub) == 0 {
+			sub = e.matchSyncopated(base, "", px.Text)
+		}
+		pxMeaning := describePrefix(px)
+		for _, m := range sub {
+			if !prefixMatchesPOS(px.Rule, m.POS) {
+				continue
+			}
+			if enclitic == "cum" && m.POS != "PRON" {
+				continue
+			}
+			m.Prefix = px.Text
+			m.PrefixMeaning = pxMeaning
+			m.Meaning = fmt.Sprintf("[%s] %s", pxMeaning, m.Meaning)
+			m.ShortGloss = formatPrefixGloss(px.Text, m.POS, m.ShortGloss)
+			if enclitic != "" {
+				m.Enclitic = enclitic
+				m.EncliticMeaning = describeEnclitic(enclitic)
+				m.Meaning = formatEncliticMeaning(enclitic, m.Meaning)
+				m.ShortGloss = formatEncliticGloss(enclitic, m.ShortGloss)
+				disp := displayEnclitic(enclitic)
+				if m.StemSplit != "" {
+					m.StemSplit = fmt.Sprintf("%s + -%s", m.StemSplit, disp)
+				} else {
+					m.StemSplit = fmt.Sprintf("%s- + %s + -%s", px.Text, base, disp)
+				}
+				m.Score -= 12
+			}
+			out = append(out, m)
+		}
+		if len(out) >= 8 {
+			break
+		}
+	}
+	return out
+}
+
+func prefixMatchesPOS(rule, pos string) bool {
+	fields := strings.Fields(rule)
+	if len(fields) == 0 {
+		return true
+	}
+	switch fields[0] {
+	case "PACK":
+		return pos == "PRON"
+	case "V":
+		return pos == "V" || pos == "VPAR" || pos == "SUPINE"
+	case "ADJ":
+		return pos == "ADJ" || pos == "ADV"
+	case "N":
+		return pos == "N"
+	default:
+		return pos == "N" || pos == "ADJ" || pos == "ADV" || pos == "V" || pos == "VPAR" || pos == "SUPINE"
+	}
+}
+
+func describePrefix(px Addon) string {
+	m := strings.TrimSpace(px.Meaning)
+	// Strip parenthetical examples if overly noisy? Keep Whitaker text clean.
+	m = strings.TrimRight(m, ";")
+	m = strings.TrimPrefix(m, "- ")
+	m = strings.TrimSpace(strings.Join(strings.Fields(m), " "))
+	if m == "" {
+		return px.Text + "-"
+	}
+	return fmt.Sprintf("%s- = %s", px.Text, m)
+}
+
+func formatPrefixGloss(prefix, pos, gloss string) string {
+	if gloss == "" {
+		return gloss
+	}
+	low := strings.ToLower(gloss)
+	switch prefix {
+	case "in", "im", "il", "ir":
+		if (pos == "ADJ" || pos == "ADV") && !strings.HasPrefix(low, "not ") && !strings.HasPrefix(low, "un") {
+			return "not " + gloss
+		}
+	case "re":
+		if !strings.HasPrefix(low, "re-") && !strings.Contains(low, "again") {
+			return gloss + " again"
+		}
+	case "prae", "pre":
+		return "before/fore- " + gloss
+	case "ante":
+		return "before " + gloss
+	case "post":
+		return "after " + gloss
+	case "contra":
+		return "against " + gloss
+	case "circum":
+		return "around " + gloss
+	case "inter":
+		return "between " + gloss
+	case "trans":
+		return "across " + gloss
+	case "super":
+		return "over " + gloss
+	case "sub", "suc", "suf", "sug", "sup":
+		return "under " + gloss
+	case "ad", "ac", "af", "ag", "al", "ap", "ar", "as", "at":
+		return "to/toward " + gloss
+	case "ab", "abs":
+		return "away from " + gloss
+	case "ex", "ef", "e":
+		return "out of " + gloss
+	case "de":
+		return "down/from " + gloss
+	case "con", "com", "col", "cor", "co":
+		return "together " + gloss
+	case "per":
+		return "through/thoroughly " + gloss
+	case "dis", "di":
+		return "apart " + gloss
+	case "bene":
+		return "well " + gloss
+	case "male":
+		return "badly " + gloss
+	case "omni":
+		return "all-" + gloss
+	case "semi":
+		return "half-" + gloss
+	}
+	return fmt.Sprintf("[%s-] %s", prefix, gloss)
+}
+
 func (e *Engine) matchUniques(norm, enclitic string) []ParseMatch {
 	uniqs, ok := e.uniques[norm]
 	if !ok {
@@ -170,25 +310,28 @@ func (e *Engine) matchUniques(norm, enclitic string) []ParseMatch {
 		meaning := u.Meaning
 		shortGloss := ShortGloss(u.Meaning)
 		split := ""
+		encMeaning := ""
 		if enclitic != "" {
+			encMeaning = describeEnclitic(enclitic)
 			meaning = formatEncliticMeaning(enclitic, meaning)
 			shortGloss = formatEncliticGloss(enclitic, shortGloss)
 			split = fmt.Sprintf("%s + -%s", norm, displayEnclitic(enclitic))
 		}
 		out = append(out, ParseMatch{
-			EntryID:     -1,
-			Lemma:       u.Word,
-			StemSplit:   split,
-			POS:         u.POS,
-			Grammar:     gram,
-			Explanation: expl,
-			RawWhitaker: raw,
-			Meaning:     meaning,
-			ShortGloss:  shortGloss,
-			Enclitic:    enclitic,
-			Frequency:   FrequencyLabel(u.Freq),
-			CanInflect:  false,
-			Score:       scoreEntry(u.Freq, "X", u.POS, true, enclitic != "", false),
+			EntryID:         -1,
+			Lemma:           u.Word,
+			StemSplit:       split,
+			POS:             u.POS,
+			Grammar:         gram,
+			Explanation:     expl,
+			RawWhitaker:     raw,
+			Meaning:         meaning,
+			ShortGloss:      shortGloss,
+			Enclitic:        enclitic,
+			EncliticMeaning: encMeaning,
+			Frequency:       FrequencyLabel(u.Freq),
+			CanInflect:      false,
+			Score:           scoreEntry(u.Freq, "X", u.POS, true, enclitic != "", false),
 		})
 	}
 	return out
@@ -202,16 +345,20 @@ func (e *Engine) matchSyncopated(norm, enclitic, prefix string) []ParseMatch {
 	}{
 		{"istis", "iuistis", 1},
 		{"isti", "iuisti", 1},
-		{"issent", "iuissent", 1},
-		{"issetis", "iuissetis", 1},
-		{"issemus", "iuissemus", 1},
-		{"isset", "iuisset", 1},
-		{"isses", "iuisses", 1},
-		{"issem", "iuissem", 1},
-		{"isse", "iuisse", 1},
+		{"issent", "iuissent", 0},
+		{"issetis", "iuissetis", 0},
+		{"issemus", "iuissemus", 0},
+		{"isset", "iuisset", 0},
+		{"isses", "iuisses", 0},
+		{"issem", "iuissem", 0},
+		{"isse", "iuisse", 0},
+		{"ieramus", "iueramus", 0},
+		{"ieratis", "iueratis", 0},
 		{"ierunt", "iuerunt", 0},
 		{"ierant", "iuerant", 0},
 		{"ierat", "iuerat", 0},
+		{"ieras", "iueras", 0},
+		{"ieram", "iueram", 0},
 		{"ierint", "iuerint", 0},
 		{"ierit", "iuerit", 0},
 		{"ieris", "iueris", 0},
@@ -222,13 +369,24 @@ func (e *Engine) matchSyncopated(norm, enclitic, prefix string) []ParseMatch {
 		{"astis", "auistis", 1},
 		{"asti", "auisti", 1},
 		{"assent", "auissent", 1},
+		{"assetis", "auissetis", 1},
+		{"assemus", "auissemus", 1},
 		{"asset", "auisset", 1},
+		{"asses", "auisses", 1},
+		{"assem", "auissem", 1},
 		{"asse", "auisse", 1},
+		{"aramus", "aueramus", 1},
+		{"aratis", "aueratis", 1},
 		{"arunt", "auerunt", 1},
 		{"arant", "auerant", 1},
 		{"arat", "auerat", 1},
+		{"aras", "aueras", 1},
+		{"aram", "aueram", 1},
 		{"arint", "auerint", 1},
 		{"arit", "auerit", 1},
+		{"aris", "aueris", 1},
+		{"arim", "auerim", 1},
+		{"aro", "auero", 1},
 		{"estis", "euistis", 1},
 		{"esti", "euisti", 1},
 		{"essent", "euissent", 1},
@@ -291,6 +449,25 @@ func ecclesOrthographyVariants(norm string) []string {
 		}
 		add(strings.Replace(norm, "e", "ae", 1))
 	}
+	// Attested Vulgate/ecclesiastical consonant and spelling variants
+	if strings.Contains(norm, "th") {
+		add(strings.ReplaceAll(norm, "th", "t"))
+	}
+	if strings.Contains(norm, "reper") {
+		add(strings.Replace(norm, "reper", "repper", 1))
+	}
+	if strings.Contains(norm, "tranquil") && !strings.Contains(norm, "tranquill") {
+		add(strings.Replace(norm, "tranquil", "tranquill", 1))
+	}
+	if strings.Contains(norm, "numul") {
+		add(strings.Replace(norm, "numul", "nummul", 1))
+	}
+	if strings.Contains(norm, "agress") {
+		add(strings.Replace(norm, "agress", "aggress", 1))
+	}
+	if strings.Contains(norm, "ll") {
+		add(strings.Replace(norm, "ll", "l", 1))
+	}
 	return out
 }
 
@@ -304,22 +481,134 @@ func displayEnclitic(enclitic string) string {
 	return strings.Join(parts, " + -")
 }
 
+func describeOneEnclitic(tk string) string {
+	switch tk {
+	case "que":
+		return "-que = and (translated before the attached word)"
+	case "ue":
+		return "-ve = or (enclitic alternative)"
+	case "ne":
+		return "-ne = introduces a yes/no question"
+	case "cum":
+		return "-cum = with (attached to pronoun)"
+	case "dem":
+		return "-dem = the same (idem)"
+	case "ce":
+		return "-ce = emphatic demonstrative (this here)"
+	case "modi":
+		return "-modi = of this/that kind or sort"
+	case "met":
+		return "-met = emphatic self / very own"
+	case "pte":
+		return "-pte = emphatic own"
+	case "cumque", "cunque":
+		return "-" + tk + " = -ever / -soever"
+	case "cine":
+		return "-cine = emphatic question (this?)"
+	case "nam":
+		return "-nam = emphatic question (who/what in the world?)"
+	case "dam":
+		return "-dam = a certain (indefinite)"
+	case "vis":
+		return "-vis = -ever / whichever you please"
+	case "libet", "lubet":
+		return "-" + tk + " = any / whichever you will"
+	case "piam":
+		return "-piam = some / any (indefinite)"
+	case "quam":
+		return "-quam = any at all (indefinite)"
+	case "est":
+		return "-est = is (contraction)"
+	case "familias":
+		return "-familias = of the family/household (archaic genitive)"
+	default:
+		return "-" + tk + " = enclitic particle"
+	}
+}
+
+func describeEnclitic(enclitic string) string {
+	if enclitic == "" {
+		return ""
+	}
+	parts := strings.Split(enclitic, "+")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		out = append(out, describeOneEnclitic(p))
+	}
+	return strings.Join(out, "; ")
+}
+
 func formatEncliticGloss(enclitic, gloss string) string {
-	if gloss == "" {
+	if gloss == "" || enclitic == "" {
 		return gloss
 	}
 	parts := strings.Split(enclitic, "+")
-	last := parts[len(parts)-1]
-	switch last {
-	case "que":
-		return "and " + gloss
-	case "ue":
-		return "or " + gloss
-	case "cum":
-		return "with " + gloss
-	default:
-		return gloss
+	res := gloss
+	for _, p := range parts {
+		low := strings.ToLower(res)
+		switch p {
+		case "que":
+			if !strings.HasPrefix(low, "and ") {
+				res = "and " + res
+			}
+		case "ue":
+			if !strings.HasPrefix(low, "or ") {
+				res = "or " + res
+			}
+		case "cum":
+			if !strings.HasPrefix(low, "with ") {
+				res = "with " + res
+			}
+		case "ne":
+			if !strings.HasSuffix(res, "?") {
+				res = res + "?"
+			}
+		case "dem":
+			if !strings.Contains(low, "same") {
+				res = "the same " + res
+			}
+		case "modi":
+			if !strings.Contains(low, "kind") && !strings.Contains(low, "sort") {
+				res = "of " + res + " kind"
+			}
+		case "met", "pte":
+			if !strings.Contains(low, "own") && !strings.Contains(low, "self") {
+				res = res + " (own/self)"
+			}
+		case "cumque", "cunque", "vis", "libet", "lubet":
+			if !strings.Contains(low, "ever") {
+				res = res + "-ever"
+			}
+		case "cine":
+			if !strings.HasSuffix(res, "?") {
+				res = res + "?"
+			}
+		case "nam":
+			if !strings.HasSuffix(res, "?") {
+				res = res + " then?"
+			}
+		case "dam":
+			if !strings.Contains(low, "certain") {
+				res = "a certain " + res
+			}
+		case "piam", "quam":
+			if !strings.HasPrefix(low, "any") && !strings.HasPrefix(low, "some") {
+				res = "any " + res
+			}
+		case "est":
+			if !strings.HasSuffix(low, " is") {
+				res = res + " is"
+			}
+		case "familias":
+			if !strings.Contains(low, "family") && !strings.Contains(low, "household") {
+				res = res + " of the household"
+			}
+		}
 	}
+	return res
 }
 
 func isCoreTackon(tk string) bool {
@@ -371,15 +660,27 @@ func (e *Engine) matchStemEnding(normWord, enclitic, prefix string, requiredStem
 				split := ""
 				if inf.Ending != "" {
 					st := entry.Stems[ref.stemKey-1]
+					if st == "" && stemPart != "" {
+						st = stemPart
+					}
 					if st == "" {
 						split = inf.Ending
 					} else {
 						split = fmt.Sprintf("%s- + -%s", st, inf.Ending)
 					}
 				}
+				if prefix != "" {
+					if split != "" {
+						split = fmt.Sprintf("%s- + %s", prefix, split)
+					} else {
+						split = fmt.Sprintf("%s- + %s", prefix, normWord)
+					}
+				}
 				meaning := entry.Meaning
 				shortGloss := ShortGloss(entry.Meaning)
+				encMeaning := ""
 				if enclitic != "" {
+					encMeaning = describeEnclitic(enclitic)
 					meaning = formatEncliticMeaning(enclitic, meaning)
 					shortGloss = formatEncliticGloss(enclitic, shortGloss)
 					disp := displayEnclitic(enclitic)
@@ -389,24 +690,22 @@ func (e *Engine) matchStemEnding(normWord, enclitic, prefix string, requiredStem
 						split = fmt.Sprintf("%s + -%s", normWord, disp)
 					}
 				}
-				if prefix != "" {
-					meaning = fmt.Sprintf("[%s-] %s", prefix, meaning)
-				}
 				out = append(out, ParseMatch{
-					EntryID:     entry.ID,
-					Lemma:       FormatLemma(entry),
-					StemSplit:   split,
-					POS:         inf.POS,
-					Grammar:     gram,
-					Explanation: expl,
-					RawWhitaker: raw,
-					Meaning:     meaning,
-					ShortGloss:  shortGloss,
-					Enclitic:    enclitic,
-					Prefix:      prefix,
-					Frequency:   FrequencyLabel(entry.Freq),
-					CanInflect:  CanBuildParadigm(entry),
-					Score:       scoreEntry(entry.Freq, inf.Freq, inf.POS, false, enclitic != "", prefix != ""),
+					EntryID:         entry.ID,
+					Lemma:           FormatLemma(entry),
+					StemSplit:       split,
+					POS:             inf.POS,
+					Grammar:         gram,
+					Explanation:     expl,
+					RawWhitaker:     raw,
+					Meaning:         meaning,
+					ShortGloss:      shortGloss,
+					Enclitic:        enclitic,
+					EncliticMeaning: encMeaning,
+					Prefix:          prefix,
+					Frequency:       FrequencyLabel(entry.Freq),
+					CanInflect:      CanBuildParadigm(entry),
+					Score:           scoreEntry(entry.Freq, inf.Freq, inf.POS, false, enclitic != "", prefix != ""),
 				})
 			}
 		}
@@ -416,19 +715,69 @@ func (e *Engine) matchStemEnding(normWord, enclitic, prefix string, requiredStem
 
 func formatEncliticMeaning(enclitic, meaning string) string {
 	parts := strings.Split(enclitic, "+")
-	last := parts[len(parts)-1]
-	switch last {
-	case "que":
-		return fmt.Sprintf("and %s (enclitic -%s)", meaning, displayEnclitic(enclitic))
-	case "ue":
-		return fmt.Sprintf("or %s (enclitic -%s)", meaning, displayEnclitic(enclitic))
-	case "ne":
-		return fmt.Sprintf("[question] %s (enclitic -%s)", meaning, displayEnclitic(enclitic))
-	case "cum":
-		return fmt.Sprintf("with %s (enclitic -%s)", meaning, displayEnclitic(enclitic))
-	default:
-		return fmt.Sprintf("%s (-%s)", meaning, displayEnclitic(enclitic))
+	res := meaning
+	for _, p := range parts {
+		low := strings.ToLower(res)
+		switch p {
+		case "que":
+			if !strings.HasPrefix(low, "and ") {
+				res = "and " + res
+			}
+		case "ue":
+			if !strings.HasPrefix(low, "or ") {
+				res = "or " + res
+			}
+		case "ne":
+			if !strings.HasPrefix(low, "[question") {
+				res = "[question?] " + res
+			}
+		case "cum":
+			if !strings.HasPrefix(low, "with ") {
+				res = "with " + res
+			}
+		case "dem":
+			if !strings.Contains(low, "the same") {
+				res = "the same: " + res
+			}
+		case "modi":
+			if !strings.Contains(low, "kind") && !strings.Contains(low, "sort") {
+				res = "of this/that kind: " + res
+			}
+		case "met", "pte":
+			if !strings.Contains(low, "emphatic") {
+				res = "[emphatic self/own] " + res
+			}
+		case "cumque", "cunque", "vis", "libet", "lubet":
+			if !strings.Contains(low, "-ever") {
+				res = "[generalized -ever] " + res
+			}
+		case "cine":
+			if !strings.HasPrefix(low, "[question") {
+				res = "[question: this?] " + res
+			}
+		case "nam":
+			if !strings.HasPrefix(low, "[question") {
+				res = "[emphatic question?] " + res
+			}
+		case "dam":
+			if !strings.Contains(low, "a certain") {
+				res = "a certain " + res
+			}
+		case "piam", "quam":
+			if !strings.Contains(low, "indefinite") {
+				res = "[indefinite any/some] " + res
+			}
+		case "est":
+			if !strings.Contains(low, " is") {
+				res = res + " is"
+			}
+		case "familias":
+			if !strings.Contains(low, "household") {
+				res = res + " of the household"
+			}
+		}
 	}
+	return fmt.Sprintf("%s (enclitic: %s)", res, describeEnclitic(enclitic))
 }
 
 func entryMatchesInflection(entry DictEntry, inf Inflection) bool {

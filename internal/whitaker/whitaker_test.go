@@ -169,7 +169,7 @@ func TestAnalyzeRealLiturgicalAndClassicalWords(t *testing.T) {
 	if got := formatEncliticMeaning("ue", "said"); !strings.Contains(got, "or said") {
 		t.Errorf("enclitic ue: %q", got)
 	}
-	if got := formatEncliticMeaning("ne", "said"); !strings.Contains(got, "[question]") {
+	if got := formatEncliticMeaning("ne", "said"); !strings.Contains(got, "[question?]") {
 		t.Errorf("enclitic ne: %q", got)
 	}
 	if got := formatEncliticMeaning("cum", "us"); !strings.Contains(got, "with us") {
@@ -653,5 +653,168 @@ func TestSumEncliticsSyncopeAndEcclesiastical(t *testing.T) {
 	}
 	if got := formatEncliticGloss("que", ""); got != "" {
 		t.Errorf("formatEncliticGloss empty = %q", got)
+	}
+}
+
+func TestPrefixesEncliticsOnomasticonAndSyncopeV103(t *testing.T) {
+	eng := getTestEngine(t)
+
+	// 1. Prefixed + enclitic combinations (assumpsitque, assumptaque, praeservasti)
+	resAss := eng.Analyze("assumpsitque")
+	if !resAss.Found {
+		t.Fatalf("expected assumpsitque to be found")
+	}
+	topAss := resAss.Matches[0]
+	if topAss.Prefix != "as" || topAss.Enclitic != "que" {
+		t.Errorf("assumpsitque prefix/enclitic = (%q, %q), want (as, que)", topAss.Prefix, topAss.Enclitic)
+	}
+	if topAss.PrefixMeaning == "" || topAss.EncliticMeaning == "" {
+		t.Errorf("assumpsitque missing prefix/enclitic meanings: %+v", topAss)
+	}
+	if !strings.Contains(topAss.StemSplit, "as- +") || !strings.HasSuffix(topAss.StemSplit, "+ -que") {
+		t.Errorf("assumpsitque StemSplit = %q", topAss.StemSplit)
+	}
+	if !strings.HasPrefix(strings.ToLower(topAss.ShortGloss), "and ") {
+		t.Errorf("assumpsitque ShortGloss = %q, expected leading 'and '", topAss.ShortGloss)
+	}
+
+	if resAsq := eng.Analyze("assumptaque"); !resAsq.Found || resAsq.Matches[0].Prefix != "as" || resAsq.Matches[0].Enclitic != "que" {
+		t.Errorf("unexpected assumptaque: %+v", resAsq.Matches)
+	}
+
+	resPrae := eng.Analyze("praeservasti")
+	if !resPrae.Found || resPrae.Matches[0].Prefix != "prae" || resPrae.Matches[0].PrefixMeaning == "" {
+		t.Errorf("unexpected praeservasti: %+v", resPrae.Matches)
+	}
+
+	// 2. Enclitic meanings & glosses across all tackons
+	if got := describeEnclitic("dem+que"); !strings.Contains(got, "-dem") || !strings.Contains(got, "-que") {
+		t.Errorf("describeEnclitic(dem+que) = %q", got)
+	}
+	if got := describeEnclitic(""); got != "" {
+		t.Errorf("describeEnclitic empty = %q", got)
+	}
+	if got := describeEnclitic("ue"); !strings.Contains(got, "-ve") {
+		t.Errorf("describeEnclitic(ue) = %q", got)
+	}
+	for _, tc := range []struct{ tk, gloss, want string }{
+		{"ne", "is", "is?"},
+		{"dem", "he", "the same he"},
+		{"modi", "this", "of this kind"},
+		{"met", "I", "I (own/self)"},
+		{"pte", "own", "own"},
+		{"cumque", "who", "who-ever"},
+		{"cine", "this", "this?"},
+		{"nam", "who", "who then?"},
+		{"dam", "one", "a certain one"},
+		{"piam", "one", "any one"},
+		{"est", "it", "it is"},
+		{"familias", "father", "father of the household"},
+		{"xyz", "word", "word"},
+	} {
+		if got := formatEncliticGloss(tc.tk, tc.gloss); got != tc.want {
+			t.Errorf("formatEncliticGloss(%q, %q) = %q, want %q", tc.tk, tc.gloss, got, tc.want)
+		}
+		if m := formatEncliticMeaning(tc.tk, "base meaning"); !strings.Contains(m, "enclitic:") {
+			t.Errorf("formatEncliticMeaning(%q) missing enclitic tag: %q", tc.tk, m)
+		}
+		if d := describeOneEnclitic(tc.tk); !strings.Contains(d, "=") {
+			t.Errorf("describeOneEnclitic(%q) = %q", tc.tk, d)
+		}
+	}
+	// Extra tackons in describeOneEnclitic
+	for _, tk := range []string{"que", "cum", "ce", "cunque", "vis", "libet", "lubet", "quam"} {
+		if d := describeOneEnclitic(tk); !strings.Contains(d, "=") {
+			t.Errorf("describeOneEnclitic(%q) = %q", tk, d)
+		}
+	}
+	if got := contextualGloss(ParseMatch{ShortGloss: "is", Enclitic: "ne"}); got != "is?" {
+		t.Errorf("contextualGloss(-ne) = %q, want is?", got)
+	}
+
+	// Prefix POS & gloss helpers
+	for _, tc := range []struct {
+		rule, pos string
+		want      bool
+	}{
+		{"PACK PACK", "PRON", true},
+		{"PACK PACK", "N", false},
+		{"V V", "V", true},
+		{"V V", "VPAR", true},
+		{"V V", "N", false},
+		{"ADJ ADJ", "ADJ", true},
+		{"ADJ ADJ", "V", false},
+		{"N N", "N", true},
+		{"X X", "V", true},
+		{"", "N", true},
+	} {
+		if got := prefixMatchesPOS(tc.rule, tc.pos); got != tc.want {
+			t.Errorf("prefixMatchesPOS(%q, %q) = %v, want %v", tc.rule, tc.pos, got, tc.want)
+		}
+	}
+	if got := describePrefix(Addon{Text: "re", Meaning: ""}); got != "re-" {
+		t.Errorf("describePrefix empty = %q", got)
+	}
+	for _, tc := range []struct{ px, pos, gloss, want string }{
+		{"in", "ADJ", "just", "not just"},
+		{"re", "V", "make", "make again"},
+		{"prae", "V", "tell", "before/fore- tell"},
+		{"ante", "V", "go", "before go"},
+		{"post", "V", "put", "after put"},
+		{"contra", "V", "say", "against say"},
+		{"circum", "V", "go", "around go"},
+		{"inter", "V", "come", "between come"},
+		{"trans", "V", "carry", "across carry"},
+		{"super", "V", "come", "over come"},
+		{"sub", "V", "go", "under go"},
+		{"ad", "V", "run", "to/toward run"},
+		{"ab", "V", "go", "away from go"},
+		{"ex", "V", "lead", "out of lead"},
+		{"de", "V", "come", "down/from come"},
+		{"con", "V", "lead", "together lead"},
+		{"per", "V", "do", "through/thoroughly do"},
+		{"dis", "V", "part", "apart part"},
+		{"bene", "V", "speak", "well speak"},
+		{"male", "V", "speak", "badly speak"},
+		{"omni", "ADJ", "present", "all-present"},
+		{"semi", "ADJ", "dead", "half-dead"},
+		{"archi", "N", "angel", "[archi-] angel"},
+		{"re", "V", "", ""},
+	} {
+		if got := formatPrefixGloss(tc.px, tc.pos, tc.gloss); got != tc.want {
+			t.Errorf("formatPrefixGloss(%q, %q, %q) = %q, want %q", tc.px, tc.pos, tc.gloss, got, tc.want)
+		}
+	}
+
+	// 3. Synthetic comparative/superlative adjectives
+	for _, w := range []string{"stultissimus", "lucidissimum", "vilior", "miserabiliores"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected synthetic comparison %q to be found", w)
+		}
+	}
+
+	// 4. Expanded syncopated perfects
+	for _, w := range []string{"isset", "issent", "issetque", "habitasses", "ieramus"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected syncopated form %q to be found", w)
+		}
+	}
+
+	// 5. Ecclesiastical orthography variants
+	for _, w := range []string{"repererunt", "thoro", "tranquilitatem", "numulariorum", "agressus", "millies"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected ecclesiastical variant %q to be found", w)
+		}
+	}
+
+	// 6. Newly added Biblical & liturgical proper nouns, declensions, and Vulgate vocab
+	for _, w := range []string{"capharnaum", "barnabam", "nathanael", "elisabeth", "martham", "timotheum", "catharinae", "agnete", "nequissima", "struthiones", "scaturirent", "mutire", "extales", "unaquaeque", "memetipso"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected v1.0.3 word %q to be found", w)
+		}
+	}
+	pTim, err := eng.ParadigmForWord("timotheum")
+	if err != nil || pTim.NounRows[0].Singular != "Timotheus" || pTim.NounRows[3].Singular != "Timotheum" {
+		t.Errorf("unexpected timotheum paradigm: err=%v rows=%+v", err, pTim)
 	}
 }

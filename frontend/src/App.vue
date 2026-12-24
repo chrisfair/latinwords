@@ -228,6 +228,12 @@ onMounted(init)
             </button>
           </div>
           <div class="grammar-bar">{{ m.grammar }}</div>
+          <div v-if="m.prefix_meaning" class="muted" style="font-size: 0.82rem; margin-bottom: 0.25rem;">
+            <strong>Prefix:</strong> {{ m.prefix_meaning }}
+          </div>
+          <div v-if="m.enclitic_meaning" class="muted" style="font-size: 0.82rem; margin-bottom: 0.25rem;">
+            <strong>Enclitic:</strong> {{ m.enclitic_meaning }}
+          </div>
           <div v-if="m.explanation" class="muted" style="font-size: 0.82rem; margin-bottom: 0.35rem;">{{ m.explanation }}</div>
           <div style="font-size: 0.92rem;">{{ m.meaning }}</div>
           <div v-if="showRaw && m.raw_whitaker" class="muted" style="font-size: 0.76rem; margin-top: 0.3rem;">
@@ -265,6 +271,12 @@ onMounted(init)
             </button>
           </div>
           <div class="grammar-bar">{{ m.grammar }}</div>
+          <div v-if="m.prefix_meaning" class="muted" style="font-size: 0.82rem; margin-bottom: 0.25rem;">
+            <strong>Prefix:</strong> {{ m.prefix_meaning }}
+          </div>
+          <div v-if="m.enclitic_meaning" class="muted" style="font-size: 0.82rem; margin-bottom: 0.25rem;">
+            <strong>Enclitic:</strong> {{ m.enclitic_meaning }}
+          </div>
           <div v-if="m.explanation" class="muted" style="font-size: 0.82rem; margin-bottom: 0.35rem;">{{ m.explanation }}</div>
           <div style="font-size: 0.92rem;">{{ m.meaning }}</div>
           <div v-if="showRaw && m.raw_whitaker" class="muted" style="font-size: 0.76rem; margin-top: 0.3rem;">

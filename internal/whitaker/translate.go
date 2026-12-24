@@ -127,6 +127,10 @@ func contextualGloss(m ParseMatch) string {
 		if !strings.HasPrefix(low, "with ") {
 			base = "with " + base
 		}
+	case "ne":
+		if !strings.HasSuffix(base, "?") {
+			base = base + "?"
+		}
 	}
 	return base
 }

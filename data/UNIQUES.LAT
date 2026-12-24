@@ -310,3 +310,97 @@ to/for your very selves (intensive);
 vobismetipsis
 PRON  5 2 ABL P X REFLEX                            E  X  X  B  E
 by/with/in your very selves (intensive);
+-- Additional Vulgate & liturgical compound/irregular forms (v1.0.3)
+unaquaeque
+PRON  1 0 NOM S F INDEF                             E  X  X  B  E
+each one, every single one (fem., unus + quisque);
+unoquoque
+PRON  1 0 ABL S M INDEF                             E  X  X  B  E
+each one, every single one (abl. masc./neut., unus + quisque);
+memetipso
+PRON  5 1 ABL S X REFLEX                            E  X  X  B  E
+my very self (intensive abl., me + met + ipso);
+memetipsa
+PRON  5 1 ABL S F REFLEX                            E  X  X  B  E
+my very self (intensive fem. abl., me + met + ipsa);
+mihimetipsi
+PRON  5 1 DAT S X REFLEX                            E  X  X  B  E
+to/for my very self (intensive dat., mihi + met + ipsi);
+tibimetipsi
+PRON  5 2 DAT S X REFLEX                            E  X  X  B  E
+to/for your very self, thyself (intensive dat.);
+nobismetipsis
+PRON  5 1 DAT P X REFLEX                            E  X  X  B  E
+to/for our very selves (intensive dat./abl.);
+sibimetipsis
+PRON  5 3 DAT P X REFLEX                            E  X  X  B  E
+to/for their very selves (intensive dat./abl.);
+vobisipsis
+PRON  5 2 DAT P X REFLEX                            E  X  X  B  E
+to/for yourselves (dat./abl., vobis + ipsis);
+quandam
+PRON  1 0 ACC S F INDEF                             X  X  X  A  X
+a certain (woman/thing), some (fem. acc. of quidam);
+quendam
+PRON  1 0 ACC S M INDEF                             X  X  X  A  X
+a certain (man/one), some (masc. acc. of quidam);
+tantumdem
+PRON  1 0 NOM S N INDEF                             X  X  X  C  X
+just as much, the same amount (alt. of tantundem);
+paulominus
+ADV   POS                                           E  X  X  B  E
+a little less, almost, nearly (Vulgate, Ps. 8:6);
+nihilminus
+ADV   POS                                           E  X  X  C  E
+nevertheless, nonetheless (alt. of nihilominus);
+nequius
+ADJ   0 0 NOM S N COMP                              E  X  X  B  E
+worse, more wicked (neut. comp. of nequam);
+theraphim
+N     9 8 X P                                       E  X  X  C  E
+teraphim, household idols/images (Hebrew, indecl.);
+phur
+N     9 8 X P                                       E  X  X  C  E
+Pur, lot cast (Hebrew, Esther, indecl.);
+phurim
+N     9 8 X P                                       E  X  X  C  E
+Purim, Jewish feast of lots (Hebrew, Esther, indecl.);
+bahem
+N     9 8 X P                                       E  X  X  E  E
+Behemoth / Bahem (Vulgate, indecl.);
+nudiusquarta
+ADV   POS                                           E  X  X  D  E
+four days ago (nudius + quarta);
+nudiustertius
+ADV   POS                                           X  X  X  C  X
+the day before yesterday, three days ago;
+reipublicae
+N     5 1 GEN S F T                                 X  X  X  A  X
+of/to the republic, commonwealth, state (res publica);
+particulatim
+ADV   POS                                           E  X  X  C  E
+bit by bit, in detail, severally;
+multivolam
+ADJ   1 1 ACC S F POS                               E  X  X  E  E
+wanting many things, greedy, desirous (Vulgate);
+toties
+ADV   POS                                           X  X  X  A  X
+so often, so many times (alt. of totiens);
+pluries
+ADV   POS                                           E  X  X  C  E
+several times, repeatedly, frequently;
+millies
+ADV   POS                                           X  X  X  B  X
+a thousand times (alt. of miliens);
+aedificentium
+VPAR  1 1 GEN P X PRES ACTIVE                       E  X  X  C  E
+of those building (Vulgate var. of aedificantium);
+ejicerint
+V     3 4 PERF ACTIVE SUB 3 P                       E  X  X  C  E
+they may have cast out (Vulgate var. of ejecerint);
+ejicicetur
+V     3 4 FUT PASSIVE IND 3 S                       E  X  X  D  E
+he/she/it will be cast out (Vulgate typo for ejicietur);
+plexueris
+V     3 1 PERF ACTIVE SUB 2 S                       E  X  X  C  E
+you have plaited/woven (Vulgate alt. perf. of plecto);

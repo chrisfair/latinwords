@@ -62,26 +62,29 @@ type UniqueEntry struct {
 type Addon struct {
 	Kind    string `json:"kind"` // TACKON, PREFIX, SUFFIX
 	Text    string `json:"text"`
+	Connect string `json:"connect,omitempty"`
 	Rule    string `json:"rule"`
 	Meaning string `json:"meaning"`
 }
 
 // ParseMatch is one ranked morphological parse of a Latin word.
 type ParseMatch struct {
-	EntryID     int    `json:"entry_id"`
-	Lemma       string `json:"lemma"`
-	StemSplit   string `json:"stem_split,omitempty"`
-	POS         string `json:"pos"`
-	Grammar     string `json:"grammar"`                // Plain-English grammar summary
-	Explanation string `json:"explanation,omitempty"`  // Plain-English role/usage hint
-	RawWhitaker string `json:"raw_whitaker,omitempty"` // Original Whitaker shorthand for scholars
-	Meaning     string `json:"meaning"`
-	ShortGloss  string `json:"short_gloss"`
-	Enclitic    string `json:"enclitic,omitempty"`
-	Prefix      string `json:"prefix,omitempty"`
-	Frequency   string `json:"frequency,omitempty"`
-	CanInflect  bool   `json:"can_inflect"`
-	Score       int    `json:"score"`
+	EntryID         int    `json:"entry_id"`
+	Lemma           string `json:"lemma"`
+	StemSplit       string `json:"stem_split,omitempty"`
+	POS             string `json:"pos"`
+	Grammar         string `json:"grammar"`                // Plain-English grammar summary
+	Explanation     string `json:"explanation,omitempty"`  // Plain-English role/usage hint
+	RawWhitaker     string `json:"raw_whitaker,omitempty"` // Original Whitaker shorthand for scholars
+	Meaning         string `json:"meaning"`
+	ShortGloss      string `json:"short_gloss"`
+	Enclitic        string `json:"enclitic,omitempty"`
+	EncliticMeaning string `json:"enclitic_meaning,omitempty"`
+	Prefix          string `json:"prefix,omitempty"`
+	PrefixMeaning   string `json:"prefix_meaning,omitempty"`
+	Frequency       string `json:"frequency,omitempty"`
+	CanInflect      bool   `json:"can_inflect"`
+	Score           int    `json:"score"`
 }
 
 // WordAnalysis holds all ranked parses for a single Latin word.

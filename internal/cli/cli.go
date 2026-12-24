@@ -121,6 +121,12 @@ func runLookup(args []string, engine *whitaker.Engine, out, errOut io.Writer) in
 		}
 		fmt.Fprintln(out)
 		fmt.Fprintf(out, "   Grammar: %s\n", m.Grammar)
+		if m.PrefixMeaning != "" {
+			fmt.Fprintf(out, "   Prefix:   %s\n", m.PrefixMeaning)
+		}
+		if m.EncliticMeaning != "" {
+			fmt.Fprintf(out, "   Enclitic: %s\n", m.EncliticMeaning)
+		}
 		if m.Explanation != "" {
 			fmt.Fprintf(out, "   Note:    %s\n", m.Explanation)
 		}

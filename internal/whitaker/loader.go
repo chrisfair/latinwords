@@ -189,6 +189,29 @@ func (e *Engine) loadDict(fsys fs.FS, name string) error {
 				})
 			}
 		}
+		// Index synthetic regular comparative/superlative stems for POS adjectives
+		// without mutating entry.Stems so FormatLemma and paradigms stay intact.
+		if entry.POS == "ADJ" && entry.Comparison == "POS" && (entry.Which == 1 || entry.Which == 3) &&
+			entry.Stems[1] != "" && entry.Stems[2] == "" && entry.Stems[3] == "" {
+			s0 := NormalizeLatin(entry.Stems[0])
+			s1 := NormalizeLatin(entry.Stems[1])
+			if s1 != "" {
+				e.stemIndex[s1+"i"] = append(e.stemIndex[s1+"i"], stemRef{
+					entryID: entry.ID,
+					stemKey: 3,
+				})
+				e.stemIndex[s1+"issi"] = append(e.stemIndex[s1+"issi"], stemRef{
+					entryID: entry.ID,
+					stemKey: 4,
+				})
+			}
+			if s0 != "" && ((entry.Which == 1 && entry.Variant == 2) || strings.HasSuffix(s0, "er")) {
+				e.stemIndex[s0+"ri"] = append(e.stemIndex[s0+"ri"], stemRef{
+					entryID: entry.ID,
+					stemKey: 4,
+				})
+			}
+		}
 	}
 	return sc.Err()
 }
@@ -523,6 +546,10 @@ func (e *Engine) loadAddons(fsys fs.FS, name string) error {
 			continue
 		}
 		text := NormalizeLatin(fields[1])
+		connect := ""
+		if kind == "PREFIX" && len(fields) >= 3 {
+			connect = NormalizeLatin(fields[2])
+		}
 		rule := ""
 		meaning := ""
 		if i+1 < len(lines) {
@@ -536,6 +563,7 @@ func (e *Engine) loadAddons(fsys fs.FS, name string) error {
 		addon := Addon{
 			Kind:    kind,
 			Text:    text,
+			Connect: connect,
 			Rule:    rule,
 			Meaning: meaning,
 		}

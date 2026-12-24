@@ -52,6 +52,12 @@ func TestCLICommands(t *testing.T) {
 	if code, out, _ := run([]string{"lookup", "--raw", "sanctificetur"}, ""); code != 0 || !strings.Contains(out, "Subjunctive") || !strings.Contains(out, "Raw:") {
 		t.Errorf("lookup sanctificetur = (%d, %q)", code, out)
 	}
+	if code, out, _ := run([]string{"lookup", "assumpsitque"}, ""); code != 0 || !strings.Contains(out, "Prefix:") || !strings.Contains(out, "Enclitic:") {
+		t.Errorf("lookup assumpsitque missing Prefix/Enclitic = (%d, %q)", code, out)
+	}
+	if code, out, _ := run([]string{"lookup", "estne"}, ""); code != 0 || !strings.Contains(out, "Enclitic:") || !strings.Contains(out, "question") {
+		t.Errorf("lookup estne missing Enclitic = (%d, %q)", code, out)
+	}
 	if code, out, _ := run([]string{"lookup", "--json", "panem"}, ""); code != 0 || !strings.Contains(out, `"found": true`) {
 		t.Errorf("lookup --json panem = (%d, %q)", code, out)
 	}
