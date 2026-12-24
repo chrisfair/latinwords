@@ -3,7 +3,6 @@ import { ref, computed, onMounted } from 'vue'
 
 const mode = ref('translate') // 'translate' | 'lookup'
 const stats = ref(null)
-const samples = ref([])
 
 // Paragraph translation state
 const paragraphInput = ref('')
@@ -31,11 +30,6 @@ async function init() {
   const api = backend()
   if (!api) return
   stats.value = await api.Stats()
-  samples.value = await api.SampleTexts()
-  if (samples.value.length > 0 && !paragraphInput.value) {
-    paragraphInput.value = samples.value[0].text
-    await runTranslate()
-  }
 }
 
 async function runTranslate() {
@@ -166,20 +160,10 @@ onMounted(init)
     <!-- PARAGRAPH TRANSLATOR -->
     <section v-if="mode === 'translate'">
       <div class="card">
-        <div class="sample-row">
-          <button
-            v-for="s in samples"
-            :key="s.id"
-            class="chip-sm"
-            @click="paragraphInput = s.text; runTranslate()"
-          >
-            {{ s.title }}
-          </button>
-        </div>
         <textarea
           v-model="paragraphInput"
           rows="4"
-          placeholder="Paste a Latin paragraph (Vulgate, prayers, Cicero, Aquinas...)"
+          placeholder="Paste a Latin paragraph..."
         ></textarea>
         <div style="margin-top: 0.65rem; display: flex; justify-content: space-between; align-items: center;">
           <span class="muted" style="font-size: 0.82rem;">Click any Latin word below to inspect its grammar and full declension/conjugation.</span>
@@ -250,7 +234,7 @@ onMounted(init)
           <input
             v-model="wordInput"
             type="text"
-            placeholder="Enter any Latin word (e.g. sanctificetur, panem, dominus, loquitur)..."
+            placeholder="Enter a Latin word..."
             @keyup.enter="runWordLookup"
           />
           <button class="btn gold" @click="runWordLookup">Lookup</button>

@@ -26,6 +26,11 @@
   <url type="bugtracker">https://github.com/chrisfair/latinwords/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.0.4" date="2026-12-24">
+      <description>
+        <p>Remove pre-filled startup text, sample preset buttons, and example words from input placeholders in the GUI.</p>
+      </description>
+    </release>
     <release version="1.0.3" date="2026-12-24">
       <description>
         <p>Add full Biblical and liturgical proper-noun onomasticon and remaining Vulgate words (+3,425 dictionary entries, +31 unique forms). Support prefixed words with enclitics and syncopated perfects, report explicit prefix and enclitic meanings in CLI and GUI, index synthetic comparative/superlative adjective stems, and expand syncopation and ecclesiastical spelling fallbacks.</p>

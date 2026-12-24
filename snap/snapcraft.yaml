@@ -1,6 +1,6 @@
 name: latinwords
 base: core24
-version: '1.0.3'
+version: '1.0.4'
 summary: Go Whitaker's WORDS with plain-English grammar, paradigms, and translator
 description: |
   A Go implementation of William Whitaker's WORDS using his complete

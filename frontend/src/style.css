@@ -116,13 +116,6 @@ input[type="text"]:focus {
   border-color: var(--gold);
 }
 
-.sample-row {
-  display: flex;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  margin-bottom: 0.65rem;
-}
-
 .approx-box {
   background: var(--surface-2);
   border-left: 3px solid var(--gold);
