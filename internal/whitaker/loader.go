@@ -52,6 +52,11 @@ func LoadFS(fsys fs.FS) (*Engine, error) {
 	if err := e.loadDict(fsys, "DICTLINE.GEN"); err != nil {
 		return nil, fmt.Errorf("load DICTLINE.GEN: %w", err)
 	}
+	if _, err := fs.Stat(fsys, "ECCLESIASTICAL.GEN"); err == nil {
+		if err := e.loadDict(fsys, "ECCLESIASTICAL.GEN"); err != nil {
+			return nil, fmt.Errorf("load ECCLESIASTICAL.GEN: %w", err)
+		}
+	}
 	if err := e.loadInflects(fsys, "INFLECTS.LAT"); err != nil {
 		return nil, fmt.Errorf("load INFLECTS.LAT: %w", err)
 	}
@@ -98,7 +103,7 @@ func NormalizeLatin(raw string) string {
 	b.Grow(len(raw))
 	for _, r := range strings.ToLower(strings.TrimSpace(raw)) {
 		switch r {
-		case 'æ':
+		case 'æ', 'ǽ':
 			b.WriteString("ae")
 		case 'œ':
 			b.WriteString("oe")
@@ -115,6 +120,9 @@ func NormalizeLatin(raw string) string {
 		case 'ý', 'ÿ', 'ȳ':
 			b.WriteByte('y')
 		default:
+			if unicode.Is(unicode.Mn, r) {
+				continue
+			}
 			if r >= 'a' && r <= 'z' {
 				b.WriteRune(r)
 			}
@@ -145,14 +153,30 @@ func (e *Engine) loadDict(fsys fs.FS, name string) error {
 	sc.Buffer(make([]byte, 64*1024), 512*1024)
 	for sc.Scan() {
 		line := strings.TrimRight(sc.Text(), "\r\n")
-		if len(line) < 110 {
+		if len(line) < 110 || strings.HasPrefix(strings.TrimSpace(line), "--") {
 			continue
 		}
 		entry, ok := parseDictLine(line, len(e.entries))
 		if !ok {
 			continue
 		}
+		// Standalone COMP/SUPER adjectives store their stem in slot 0, while
+		// INFLECTS.LAT rules for ADJ 0 0 COMP/SUPER expect stemKey 3/4.
+		if entry.POS == "ADJ" && entry.Which == 0 && entry.Variant == 0 && entry.Stems[0] != "" {
+			if entry.Comparison == "COMP" && entry.Stems[2] == "" {
+				entry.Stems[2] = entry.Stems[0]
+			} else if entry.Comparison == "SUPER" && entry.Stems[3] == "" {
+				entry.Stems[3] = entry.Stems[0]
+			}
+		}
 		e.entries = append(e.entries, entry)
+		// sum, esse, fui, futurus uses an empty 2nd stem with INFLECTS.LAT V 5 0/1 endings.
+		if entry.POS == "V" && entry.Which == 5 && entry.Variant == 1 && entry.Stems[0] == "s" {
+			e.stemIndex[""] = append(e.stemIndex[""], stemRef{
+				entryID: entry.ID,
+				stemKey: 2,
+			})
+		}
 		for k, st := range entry.Stems {
 			if st == "" || st == "zzz" || st == "-" {
 				continue

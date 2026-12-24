@@ -111,13 +111,22 @@ func contextualGloss(m ParseMatch) string {
 		}
 	}
 
-	switch m.Enclitic {
+	parts := strings.Split(m.Enclitic, "+")
+	lastEnc := parts[len(parts)-1]
+	low := strings.ToLower(base)
+	switch lastEnc {
 	case "que":
-		base = "and " + base
+		if !strings.HasPrefix(low, "and ") {
+			base = "and " + base
+		}
 	case "ue":
-		base = "or " + base
+		if !strings.HasPrefix(low, "or ") {
+			base = "or " + base
+		}
 	case "cum":
-		base = "with " + base
+		if !strings.HasPrefix(low, "with ") {
+			base = "with " + base
+		}
 	}
 	return base
 }

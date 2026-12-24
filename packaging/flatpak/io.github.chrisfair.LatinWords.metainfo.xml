@@ -26,6 +26,11 @@
   <url type="bugtracker">https://github.com/chrisfair/latinwords/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.0.2" date="2026-12-24">
+      <description>
+        <p>Add embedded ecclesiastical and biblical dictionary supplement (ECCLESIASTICAL.GEN) and liturgical unique forms. Fix sum paradigms, standalone comparative/superlative adjectives, syncopated perfects, ae/e/oe orthography fallback, and chained enclitic/tackon handling.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-14">
       <description>
         <p>Start desktop window maximized and expand layout to fill screen width.</p>

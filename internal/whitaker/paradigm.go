@@ -17,9 +17,9 @@ func CanBuildParadigm(e DictEntry) bool {
 	case "N":
 		return e.Which >= 1 && e.Which <= 5
 	case "ADJ":
-		return e.Which >= 1 && e.Which <= 3
+		return (e.Which >= 1 && e.Which <= 3) || (e.Which == 0 && (e.Comparison == "COMP" || e.Comparison == "SUPER"))
 	case "V":
-		return (e.Which >= 1 && e.Which <= 3) || (e.Which == 5 && e.Variant == 1)
+		return (e.Which >= 1 && e.Which <= 3) || (e.Which == 5 && e.Variant == 1) || (e.Which == 6 && e.Variant == 1)
 	case "PRON":
 		return e.Which >= 1 && e.Which <= 6
 	default:
@@ -78,8 +78,10 @@ func (e *Engine) bestNominalForm(entry DictEntry, pos, gramCase, number, gender,
 		if inf.Variant != 0 && inf.Variant != entry.Variant {
 			continue
 		}
-		if pos == "ADJ" && comp != "" && inf.Comparison != "" && inf.Comparison != comp {
-			continue
+		if pos == "ADJ" && comp != "" && inf.Comparison != comp {
+			if !(comp == "POS" && inf.Comparison == "") {
+				continue
+			}
 		}
 		if !genderCompatible(gender, inf.Gender) {
 			continue
@@ -88,7 +90,8 @@ func (e *Engine) bestNominalForm(entry DictEntry, pos, gramCase, number, gender,
 			continue
 		}
 		stem := entry.Stems[inf.StemKey-1]
-		if stem == "" || stem == "zzz" || stem == "-" {
+		isSumEmptyStem := entry.POS == "V" && entry.Which == 5 && entry.Variant == 1 && entry.Stems[0] == "s" && inf.StemKey == 2
+		if !isSumEmptyStem && (stem == "" || stem == "zzz" || stem == "-") {
 			continue
 		}
 		score := freqWeight(inf.Freq)
@@ -146,18 +149,22 @@ func (e *Engine) buildNounParadigm(entry DictEntry) Paradigm {
 }
 
 func (e *Engine) buildAdjParadigm(entry DictEntry) Paradigm {
+	comp := "POS"
+	if entry.Which == 0 && (entry.Comparison == "COMP" || entry.Comparison == "SUPER") {
+		comp = entry.Comparison
+	}
 	genders := map[string][]CaseRow{}
 	for _, g := range []string{"M", "F", "N"} {
 		rows := make([]CaseRow, 0, len(caseOrder))
 		for _, c := range caseOrder {
 			meta := caseNames[c]
-			sg := e.bestNominalForm(entry, "ADJ", c, "S", g, "POS")
-			pl := e.bestNominalForm(entry, "ADJ", c, "P", g, "POS")
+			sg := e.bestNominalForm(entry, "ADJ", c, "S", g, comp)
+			pl := e.bestNominalForm(entry, "ADJ", c, "P", g, comp)
 			if sg == "" && c == "VOC" {
-				sg = e.bestNominalForm(entry, "ADJ", "NOM", "S", g, "POS")
+				sg = e.bestNominalForm(entry, "ADJ", "NOM", "S", g, comp)
 			}
 			if pl == "" && c == "VOC" {
-				pl = e.bestNominalForm(entry, "ADJ", "NOM", "P", g, "POS")
+				pl = e.bestNominalForm(entry, "ADJ", "NOM", "P", g, comp)
 			}
 			rows = append(rows, CaseRow{
 				Case:     c,
@@ -172,6 +179,10 @@ func (e *Engine) buildAdjParadigm(entry DictEntry) Paradigm {
 	title := "1st/2nd Declension Adjective"
 	if entry.Which == 3 {
 		title = "3rd Declension Adjective"
+	} else if comp == "COMP" {
+		title = "Comparative Adjective"
+	} else if comp == "SUPER" {
+		title = "Superlative Adjective"
 	}
 	return Paradigm{
 		EntryID:      entry.ID,
@@ -228,7 +239,8 @@ func (e *Engine) bestVerbForm(entry DictEntry, tense, voice, mood string, person
 			continue
 		}
 		stem := entry.Stems[inf.StemKey-1]
-		if stem == "" || stem == "zzz" || stem == "-" {
+		isSumEmptyStem := entry.POS == "V" && entry.Which == 5 && entry.Variant == 1 && entry.Stems[0] == "s" && inf.StemKey == 2
+		if !isSumEmptyStem && (stem == "" || stem == "zzz" || stem == "-") {
 			continue
 		}
 		score := freqWeight(inf.Freq)

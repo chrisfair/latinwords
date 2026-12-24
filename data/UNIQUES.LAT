@@ -235,3 +235,78 @@ be willing; wish;
 exspes
 ADJ    3 1 NOM S X POS                              X  X  X  C  X
 hopeless; (only NOM S);
+quaesumus
+V     3 1 PRES  ACTIVE  IND  1 P X                  E  X  X  A  E
+we beseech, we pray, we beg (liturgical supplication);
+alleluia
+INTERJ                                              E  X  X  A  E
+Alleluia, praise the Lord (Hebrew);
+hosanna
+INTERJ                                              E  X  X  B  E
+Hosanna, save us we pray (Hebrew/Aramaic);
+agios
+ADJ   1 1 NOM S M POS                               E  X  X  B  E
+holy (Greek, Trisagion of Good Friday Reproaches);
+theos
+N     2 1 NOM S M P                                 E  X  X  B  E
+God (Greek, Trisagion of Good Friday Reproaches);
+ischyros
+ADJ   1 1 NOM S M POS                               E  X  X  B  E
+mighty, strong (Greek, Trisagion of Good Friday Reproaches);
+athanatos
+ADJ   1 1 NOM S M POS                               E  X  X  B  E
+immortal (Greek, Trisagion of Good Friday Reproaches);
+sabaoth
+N     9 8 GEN P M T                                 E  X  X  B  E
+of hosts, of armies (Hebrew, Dominus Deus Sabaoth);
+kyrie
+N     2 1 VOC S M P                                 E  X  X  A  E
+O Lord (Greek, Kyrie eleison);
+eleison
+V     1 1 PRES  ACTIVE  IMP  2 S X                  E  X  X  A  E
+have mercy (Greek, Kyrie eleison);
+hujuscemodi
+ADJ   1 1 X   X X POS                               E  X  X  B  E
+of this kind, of such a sort (huius + -ce + -modi);
+unumquemque
+PRON  1 0 ACC S M INDEF                             E  X  X  B  E
+each one, every single one (masc. acc.);
+unumquodque
+PRON  1 0 NOM S N INDEF                             E  X  X  B  E
+each thing, every single thing (neut. nom./acc.);
+unumquodque
+PRON  1 0 ACC S N INDEF                             E  X  X  B  E
+each thing, every single thing (neut. nom./acc.);
+teipsum
+PRON  5 2 ACC S X REFLEX                            E  X  X  B  E
+yourself, thyself (te + ipsum);
+teipso
+PRON  5 2 ABL S X REFLEX                            E  X  X  B  E
+yourself, thyself (te + ipso);
+meipsum
+PRON  5 1 ACC S X REFLEX                            E  X  X  B  E
+myself (me + ipsum);
+meipso
+PRON  5 1 ABL S X REFLEX                            E  X  X  B  E
+myself (me + ipso);
+temetipsum
+PRON  5 2 ACC S X REFLEX                            E  X  X  B  E
+your very self, thyself (intensive);
+temetipso
+PRON  5 2 ABL S X REFLEX                            E  X  X  B  E
+your very self, thyself (intensive);
+memetipsum
+PRON  5 1 ACC S X REFLEX                            E  X  X  B  E
+my very self (intensive);
+nosmetipsos
+PRON  5 1 ACC P M REFLEX                            E  X  X  B  E
+our very selves (intensive);
+vosmetipsos
+PRON  5 2 ACC P M REFLEX                            E  X  X  B  E
+your very selves (intensive);
+vobismetipsis
+PRON  5 2 DAT P X REFLEX                            E  X  X  B  E
+to/for your very selves (intensive);
+vobismetipsis
+PRON  5 2 ABL P X REFLEX                            E  X  X  B  E
+by/with/in your very selves (intensive);

@@ -330,7 +330,15 @@ func formatNounLemma(e DictEntry) string {
 	nom, gen := s1, s2
 	switch e.Which {
 	case 1:
-		nom, gen = s1+"a", s2+"ae"
+		if e.Variant == 8 {
+			nom, gen = s1+"as", s2+"ae"
+		} else if e.Variant == 7 {
+			nom, gen = s1+"es", s2+"ae"
+		} else if e.Variant == 6 {
+			nom, gen = s1+"e", s2+"es"
+		} else {
+			nom, gen = s1+"a", s2+"ae"
+		}
 	case 2:
 		if e.Variant == 2 || e.Gender == "N" {
 			nom, gen = s1+"um", s2+"i"
@@ -349,6 +357,11 @@ func formatNounLemma(e DictEntry) string {
 		}
 	case 5:
 		nom, gen = s1+"es", s2+"ei"
+	case 9:
+		if e.Gender != "" && e.Gender != "X" {
+			return fmt.Sprintf("%s (%s, indecl.)", s1, e.Gender)
+		}
+		return s1 + " (indecl.)"
 	default:
 		return s1
 	}
@@ -390,6 +403,12 @@ func formatVerbLemma(e DictEntry) string {
 		} else {
 			p1, p2 = s1+"o", s2+"ere"
 		}
+	case 6:
+		if e.Variant == 1 {
+			p1, p2 = s1+"o", s2+"re"
+		} else {
+			p1, p2 = s1, s2
+		}
 	default:
 		p1, p2 = s1, s2
 	}
@@ -416,6 +435,13 @@ func formatAdjLemma(e DictEntry) string {
 		s2 = s1
 	}
 	switch e.Which {
+	case 0:
+		if e.Comparison == "COMP" {
+			return fmt.Sprintf("%sor, %sus", s1, s1)
+		}
+		if e.Comparison == "SUPER" {
+			return fmt.Sprintf("%smus, %sma, %smum", s1, s1, s1)
+		}
 	case 1, 2:
 		if e.Variant == 2 {
 			return fmt.Sprintf("%s, %sa, %sum", s1, s2, s2)

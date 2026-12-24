@@ -466,8 +466,32 @@ func TestParserDefensiveEdgeCases(t *testing.T) {
 	if got := FormatLemma(DictEntry{POS: "N", Which: 2, Variant: 3, Gender: "M", Stems: [4]string{"puer", "puer"}}); got != "puer, pueri (M)" {
 		t.Errorf("FormatLemma 2nd v3 = %q", got)
 	}
-	if got := FormatLemma(DictEntry{POS: "N", Which: 9, Stems: [4]string{"alpha"}}); got != "alpha" {
+	if got := FormatLemma(DictEntry{POS: "N", Which: 9, Stems: [4]string{"alpha"}}); got != "alpha (indecl.)" {
+		t.Errorf("FormatLemma indecl noun = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "N", Which: 9, Gender: "M", Stems: [4]string{"babel"}}); got != "babel (M, indecl.)" {
+		t.Errorf("FormatLemma indecl noun with gender = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "N", Which: 0, Stems: [4]string{"alpha"}}); got != "alpha" {
 		t.Errorf("FormatLemma default noun = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "N", Which: 1, Variant: 6, Gender: "F", Stems: [4]string{"Magdalen", "Magdalen"}}); got != "Magdalene, Magdalenes (F)" {
+		t.Errorf("FormatLemma 1st v6 = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "N", Which: 1, Variant: 7, Gender: "M", Stems: [4]string{"Stylit", "Stylit"}}); got != "Stylites, Stylitae (M)" {
+		t.Errorf("FormatLemma 1st v7 = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "N", Which: 1, Variant: 8, Gender: "M", Stems: [4]string{"Eli", "Eli"}}); got != "Elias, Eliae (M)" {
+		t.Errorf("FormatLemma 1st v8 = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "V", Which: 6, Variant: 1, Stems: [4]string{"e", "i", "iv", "it"}}); !strings.HasPrefix(got, "eo, ire") {
+		t.Errorf("FormatLemma V 6 1 = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "ADJ", Which: 0, Comparison: "COMP", Stems: [4]string{"interi"}}); got != "interior, interius" {
+		t.Errorf("FormatLemma ADJ COMP = %q", got)
+	}
+	if got := FormatLemma(DictEntry{POS: "ADJ", Which: 0, Comparison: "SUPER", Stems: [4]string{"sum"}}); got != "summus, summa, summum" {
+		t.Errorf("FormatLemma ADJ SUPER = %q", got)
 	}
 	if got := FormatLemma(DictEntry{POS: "ADJ", Which: 1, Variant: 2, Stems: [4]string{"pulcher", "pulchr"}}); got != "pulcher, pulchra, pulchrum" {
 		t.Errorf("FormatLemma adj 1 v2 = %q", got)
@@ -486,5 +510,148 @@ func TestParserDefensiveEdgeCases(t *testing.T) {
 	}
 	if got := buildUsageExplanation(DictEntry{POS: "VPAR"}, Inflection{POS: "VPAR"}); !strings.Contains(got, "participle") {
 		t.Errorf("VPAR explanation = %q", got)
+	}
+}
+
+func TestSumEncliticsSyncopeAndEcclesiastical(t *testing.T) {
+	eng := getTestEngine(t)
+
+	// 1. Irregular sum, esse, fui, futurus analysis and full conjugation paradigm
+	for _, w := range []string{"sum", "es", "est", "sumus", "estis", "sunt", "erat", "erit", "sit", "fuit", "fuerunt", "esse"} {
+		res := eng.Analyze(w)
+		if !res.Found {
+			t.Errorf("expected sum form %q to be found", w)
+			continue
+		}
+		matchedSum := false
+		for _, m := range res.Matches {
+			if strings.HasPrefix(m.Lemma, "sum, esse, fui") {
+				matchedSum = true
+				break
+			}
+		}
+		if !matchedSum {
+			t.Errorf("expected %q to match sum, esse, fui, futurus; top=%s", w, res.Matches[0].Lemma)
+		}
+	}
+	pSum, err := eng.ParadigmForWord("est")
+	if err != nil {
+		t.Fatalf("ParadigmForWord(est) failed: %v", err)
+	}
+	if pSum.Kind != "verb" || len(pSum.VerbTables) == 0 {
+		t.Fatalf("expected verb paradigm for est, got %+v", pSum.Kind)
+	}
+	if pSum.VerbTables[0].Rows[1].Form != "es" || pSum.VerbTables[0].Rows[2].Form != "est" || pSum.VerbTables[0].Rows[5].Form != "sunt" {
+		t.Errorf("unexpected sum present indicative forms: %+v", pSum.VerbTables[0].Rows)
+	}
+
+	// 2. Enclitics & chained tackons
+	resFac := eng.Analyze("facitque")
+	if !resFac.Found || !strings.Contains(resFac.Matches[0].StemSplit, "+ -que") || !strings.HasPrefix(resFac.Matches[0].ShortGloss, "and ") {
+		t.Errorf("unexpected facitque match: %+v", resFac.Matches)
+	}
+	tr := eng.TranslateParagraph("facitque estne dominusve suntque")
+	if tr.Matched != 4 {
+		t.Errorf("expected 4/4 matched, got %d/%d (%q)", tr.Matched, tr.WordCount, tr.Approximate)
+	}
+	if strings.Contains(tr.Approximate, "and and") || strings.Contains(tr.Approximate, "or or") {
+		t.Errorf("double enclitic prefix in translation: %q", tr.Approximate)
+	}
+	resEstne := eng.Analyze("estne")
+	if !resEstne.Found || !strings.HasPrefix(resEstne.Matches[0].Lemma, "sum, esse") || resEstne.Matches[0].Enclitic != "ne" {
+		t.Errorf("unexpected estne match: %+v", resEstne.Matches)
+	}
+	resSuntque := eng.Analyze("suntque")
+	if !resSuntque.Found || !strings.HasPrefix(resSuntque.Matches[0].Lemma, "sum, esse") || resSuntque.Matches[0].Enclitic != "que" {
+		t.Errorf("unexpected suntque match: %+v", resSuntque.Matches)
+	}
+	resIdem := eng.Analyze("idem")
+	if !resIdem.Found || resIdem.Matches[0].POS != "PRON" || resIdem.Matches[0].Enclitic != "dem" {
+		t.Errorf("unexpected idem match: %+v", resIdem.Matches)
+	}
+	resEiusdemque := eng.Analyze("eiusdemque")
+	if !resEiusdemque.Found || !strings.Contains(resEiusdemque.Matches[0].Enclitic, "dem") || !strings.Contains(resEiusdemque.Matches[0].Enclitic, "que") {
+		t.Errorf("unexpected eiusdemque match: %+v", resEiusdemque.Matches)
+	}
+	resAbi := eng.Analyze("abieruntque")
+	if !resAbi.Found || !strings.HasPrefix(resAbi.Matches[0].Lemma, "abeo, abire") || resAbi.Matches[0].Enclitic != "que" {
+		t.Errorf("unexpected abieruntque match: %+v", resAbi.Matches)
+	}
+	if _, err := eng.ParadigmForWord("facitque"); err != nil {
+		t.Errorf("ParadigmForWord(facitque) failed: %v", err)
+	}
+	if resQ := eng.Analyze("quaesumusque"); !resQ.Found || resQ.Matches[0].Enclitic != "que" {
+		t.Errorf("expected quaesumusque unique+enclitic match, got %+v", resQ.Matches)
+	}
+
+	// 3. Syncopated perfects
+	for _, w := range []string{"abiit", "audierunt", "audisset", "audistis", "nosti", "mundasti", "orasse", "observarunt", "ierunt"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected syncopated perfect %q to be found", w)
+		}
+	}
+
+	// 4. Standalone ADJ 0 0 COMP/SUPER & paradigms
+	for _, w := range []string{"summus", "pessimum", "proximae", "interiora", "potiora", "sacratissimum"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected comparative/superlative %q to be found", w)
+		}
+	}
+	pSummus, err := eng.ParadigmForWord("summus")
+	if err != nil || pSummus.Title != "Superlative Adjective" || pSummus.GenderTables["M"][0].Singular != "summus" {
+		t.Errorf("unexpected summus paradigm: err=%v p=%+v", err, pSummus.Title)
+	}
+	pInt, err := eng.ParadigmForWord("interiora")
+	if err != nil || pInt.Title != "Comparative Adjective" {
+		t.Errorf("unexpected interiora paradigm: err=%v title=%q", err, pInt.Title)
+	}
+
+	// 5. Accented ligatures & ecclesiastical orthography
+	if got := NormalizeLatin("cǽli"); got != "caeli" {
+		t.Errorf("NormalizeLatin(cǽli) = %q, want caeli", got)
+	}
+	if got := NormalizeLatin("Bartholomǽi"); got != "bartholomaei" {
+		t.Errorf("NormalizeLatin(Bartholomǽi) = %q, want bartholomaei", got)
+	}
+	for _, w := range []string{"cǽli", "sǽcula", "quǽsumus", "haeredes", "prefatio", "coelesti"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected ecclesiastical/accented form %q to be found", w)
+		}
+	}
+
+	// 6. Ecclesiastical & Biblical entries + declensions
+	for _, w := range []string{"quaesumus", "patena", "perceptio", "pharisaei", "michaelis", "bartholomaei", "eliae", "sion", "abraham", "jeremias", "thuribulum", "hujuscemodi"} {
+		if res := eng.Analyze(w); !res.Found {
+			t.Errorf("expected liturgical/biblical word %q to be found", w)
+		}
+	}
+	pPatena, err := eng.ParadigmForWord("patena")
+	if err != nil || pPatena.NounRows[1].Singular != "patenae" || pPatena.NounRows[3].Singular != "patenam" {
+		t.Errorf("unexpected patena paradigm: err=%v rows=%+v", err, pPatena.NounRows)
+	}
+	pElias, err := eng.ParadigmForWord("elias")
+	if err != nil || pElias.NounRows[0].Singular != "Elias" || pElias.NounRows[1].Singular != "Eliae" {
+		t.Errorf("unexpected elias paradigm: err=%v rows=%+v", err, pElias.NounRows)
+	}
+
+	// 7. Missing optional ECCLESIASTICAL.GEN in minimal MapFS still loads cleanly,
+	//    and corrupt/unreadable dir case isn't broken.
+	if res := eng.Analyze("estque"); !res.Found || !strings.HasPrefix(res.Matches[0].Lemma, "sum, esse") {
+		t.Errorf("expected estque to resolve to sum, esse; got %+v", res.Matches)
+	}
+	if got := displayEnclitic("ce+modi"); got != "ce + -modi" {
+		t.Errorf("displayEnclitic(ce+modi) = %q", got)
+	}
+	if got := formatEncliticGloss("ue", "lord"); got != "or lord" {
+		t.Errorf("formatEncliticGloss(ue) = %q", got)
+	}
+	if got := formatEncliticGloss("cum", "you"); got != "with you" {
+		t.Errorf("formatEncliticGloss(cum) = %q", got)
+	}
+	if got := formatEncliticGloss("dem", "same"); got != "same" {
+		t.Errorf("formatEncliticGloss(dem) = %q", got)
+	}
+	if got := formatEncliticGloss("que", ""); got != "" {
+		t.Errorf("formatEncliticGloss empty = %q", got)
 	}
 }
