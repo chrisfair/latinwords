@@ -1,4 +1,4 @@
-.TH LATINWORDS 1 "2026-12-24" "latinwords 1.0.4" "User Commands"
+.TH LATINWORDS 1 "2026-12-24" "latinwords 1.1.0" "User Commands"
 .SH NAME
 latinwords \- Go implementation of Whitaker's WORDS with plain-English grammar, full paradigms, and paragraph translation
 .SH SYNOPSIS
@@ -25,21 +25,29 @@ Running
 launches the Wails desktop interface backed by the same Go engine.
 .SH COMMANDS
 .TP
-.B lookup \fR[\fB--json\fR] [\fB--raw\fR] \fIword\fR
+.B lookup \fR[\fB--en\fR] [\fB--pos\fR \fIPOS\fR] [\fB--json\fR] [\fB--raw\fR] \fIword\fR
 Analyze a single Latin word and print ranked plain-English parses, dictionary
 principal parts, stem/ending splits, usage notes, and definitions.
+With \fB--en\fR, searches English glosses for matching Latin entries.
 A bare word without a subcommand (\fBlatinwords\fR \fIword\fR) is a shortcut
 for \fBlookup\fR.
+.TP
+.B english \fR[\fB--pos\fR \fIPOS\fR] [\fB--json\fR] \fIword...\fR
+Search the loaded dictionary glosses for Latin lemmas matching an English word
+or phrase, optionally filtered by part of speech (\fBN\fR, \fBV\fR, \fBADJ\fR,
+\fBADV\fR, \fBPREP\fR, \fBCONJ\fR, \fBPRON\fR, \fBINTERJ\fR, \fBNUM\fR).
+Aliases: \fBen\fR, \fBen2la\fR.
 .TP
 .B paradigm \fR[\fB--json\fR] [\fB--tense\fR \fITENSE\fR] [\fB--mood\fR \fIMOOD\fR] [\fB--voice\fR \fIVOICE\fR] [\fB--gender\fR \fIGENDER\fR] \fIword\fR
 Display the full declension (for nouns, adjectives, and pronouns) or full
 conjugation (for verbs) of \fIword\fR.
 Aliases: \fBdecline\fR, \fBconjugate\fR.
 .TP
-.B translate \fR[\fB--json\fR] [\fB--interlinear\fR] \fItext...\fR
+.B translate \fR[\fB--to\fR \fIen|la\fR] [\fB--json\fR] [\fB--interlinear\fR] \fItext...\fR
 Translate a Latin sentence or paragraph into an approximate word-for-word
-English rendering. If no text is given or \fB-\fR is passed, Latin text is
-read from standard input.
+English rendering (default \fB--to en\fR), or an English sentence or paragraph
+into approximate word-for-word Latin base lemmas (\fB--to la\fR). If no text is
+given or \fB-\fR is passed, text is read from standard input.
 Alias: \fBtr\fR.
 .TP
 .B stats \fR[\fB--json\fR]
@@ -47,9 +55,10 @@ Print counts of loaded Whitaker dictionary entries, inflection rules, unique
 forms, enclitics, prefixes, and suffixes.
 .TP
 .B repl
-Start an interactive session. Type a single word to look it up, a multi-word
-phrase to translate it, \fB:p \fIword\fR for its paradigm, \fB:t \fItext\fR
-for translation, or \fBquit\fR to exit.
+Start an interactive session. Type a single word to look it up, \fB:e \fIword\fR
+for English\-to\-Latin lookup, a multi-word phrase or \fB:t \fItext\fR for
+Latin\-to\-English translation, \fB:el \fItext\fR for English\-to\-Latin
+translation, \fB:p \fIword\fR for its paradigm, or \fBquit\fR to exit.
 Alias: \fBinteractive\fR.
 .TP
 .B help
@@ -63,6 +72,16 @@ Emit structured JSON output (supported by \fBlookup\fR, \fBparadigm\fR,
 .B --raw
 Include the original Whitaker shorthand code alongside the plain-English
 description (\fBlookup\fR).
+.TP
+.B --en
+Search English glosses to find Latin matches (\fBlookup\fR).
+.TP
+.B --pos \fIPOS\fR
+Filter English\-to\-Latin matches by part of speech (\fBenglish\fR, \fBlookup --en\fR).
+.TP
+.B --to \fIen|la\fR
+Set translation direction: \fBen\fR for Latin\-to\-English (default) or
+\fBla\fR for English\-to\-Latin (\fBtranslate\fR).
 .TP
 .B --interlinear
 Print a word-by-word interlinear breakdown with glosses and grammar

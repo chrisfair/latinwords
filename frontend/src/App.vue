@@ -2,16 +2,21 @@
 import { ref, computed, onMounted } from 'vue'
 
 const mode = ref('translate') // 'translate' | 'lookup'
+const direction = ref('la-en') // 'la-en' | 'en-la'
 const stats = ref(null)
 
 // Paragraph translation state
 const paragraphInput = ref('')
 const translation = ref(null)
 const selectedToken = ref(null)
+const engTranslation = ref(null)
+const selectedEngToken = ref(null)
 
 // Single-word lookup state
 const wordInput = ref('')
 const wordResult = ref(null)
+const engResult = ref(null)
+const engPosFilter = ref('')
 const showRaw = ref(false)
 
 // Paradigm drawer state
@@ -32,24 +37,57 @@ async function init() {
   stats.value = await api.Stats()
 }
 
+function setDirection(dir) {
+  if (direction.value === dir) return
+  direction.value = dir
+  translation.value = null
+  selectedToken.value = null
+  engTranslation.value = null
+  selectedEngToken.value = null
+  wordResult.value = null
+  engResult.value = null
+  paradigm.value = null
+  paradigmError.value = ''
+}
+
 async function runTranslate() {
   const api = backend()
   if (!api || !paragraphInput.value.trim()) return
-  translation.value = await api.TranslateParagraph(paragraphInput.value)
   selectedToken.value = null
+  selectedEngToken.value = null
   paradigm.value = null
+  paradigmError.value = ''
+  if (direction.value === 'en-la') {
+    engTranslation.value = await api.TranslateEnglishToLatin(paragraphInput.value)
+    translation.value = null
+  } else {
+    translation.value = await api.TranslateParagraph(paragraphInput.value)
+    engTranslation.value = null
+  }
 }
 
 async function runWordLookup() {
   const api = backend()
   if (!api || !wordInput.value.trim()) return
-  wordResult.value = await api.LookupWord(wordInput.value.trim())
   paradigm.value = null
   paradigmError.value = ''
+  if (direction.value === 'en-la') {
+    engResult.value = await api.LookupEnglish(wordInput.value.trim(), engPosFilter.value)
+    wordResult.value = null
+  } else {
+    wordResult.value = await api.LookupWord(wordInput.value.trim())
+    engResult.value = null
+  }
 }
 
 function inspectToken(tok) {
   selectedToken.value = tok
+  paradigm.value = null
+  paradigmError.value = ''
+}
+
+function inspectEngToken(tok) {
+  selectedEngToken.value = tok
   paradigm.value = null
   paradigmError.value = ''
 }
@@ -144,14 +182,22 @@ onMounted(init)
       </div>
     </header>
 
-    <div class="tabs">
+    <div class="tabs" style="flex-wrap: wrap;">
       <button class="btn" :class="{ active: mode === 'translate' }" @click="mode = 'translate'">
         Paragraph Translator
       </button>
       <button class="btn" :class="{ active: mode === 'lookup' }" @click="mode = 'lookup'">
         Single-Word Dictionary
       </button>
-      <label class="muted" style="margin-left: auto; display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem;">
+      <div class="dir-toggle">
+        <button class="chip-sm" :class="{ active: direction === 'la-en' }" @click="setDirection('la-en')">
+          Latin → English
+        </button>
+        <button class="chip-sm" :class="{ active: direction === 'en-la' }" @click="setDirection('en-la')">
+          English → Latin
+        </button>
+      </div>
+      <label v-if="direction === 'la-en'" class="muted" style="margin-left: auto; display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem;">
         <input v-model="showRaw" type="checkbox" />
         Show raw Whitaker codes
       </label>
@@ -163,15 +209,21 @@ onMounted(init)
         <textarea
           v-model="paragraphInput"
           rows="4"
-          placeholder="Paste a Latin paragraph..."
+          :placeholder="direction === 'en-la' ? 'Paste an English sentence or paragraph...' : 'Paste a Latin paragraph...'"
         ></textarea>
-        <div style="margin-top: 0.65rem; display: flex; justify-content: space-between; align-items: center;">
-          <span class="muted" style="font-size: 0.82rem;">Click any Latin word below to inspect its grammar and full declension/conjugation.</span>
-          <button class="btn gold" @click="runTranslate">Translate Paragraph</button>
+        <div style="margin-top: 0.65rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <span class="muted" style="font-size: 0.82rem;">
+            {{ direction === 'en-la'
+              ? 'Approximate word-for-word Latin lemmas (word order and inflections need manual adjustment). Click any word for paradigms.'
+              : 'Click any Latin word below to inspect its grammar and full declension/conjugation.' }}
+          </span>
+          <button class="btn gold" @click="runTranslate">
+            {{ direction === 'en-la' ? 'Translate to Latin' : 'Translate to English' }}
+          </button>
         </div>
       </div>
 
-      <div v-if="translation" class="card">
+      <div v-if="direction === 'la-en' && translation" class="card">
         <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.35rem;">
           Approximate Word-for-Word English ({{ translation.matched }}/{{ translation.word_count }} words matched)
         </div>
@@ -195,7 +247,7 @@ onMounted(init)
         </div>
       </div>
 
-      <div v-if="selectedToken" class="card">
+      <div v-if="direction === 'la-en' && selectedToken" class="card">
         <h3 style="margin: 0 0 0.6rem; color: var(--gold);">
           Word Analysis: {{ selectedToken.original }}
         </h3>
@@ -225,23 +277,99 @@ onMounted(init)
           </div>
         </div>
       </div>
+
+      <div v-if="direction === 'en-la' && engTranslation" class="card">
+        <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.35rem;">
+          Approximate Word-for-Word Latin ({{ engTranslation.matched }}/{{ engTranslation.word_count }} words matched)
+        </div>
+        <div class="approx-box">{{ engTranslation.approximate }}</div>
+
+        <div class="muted" style="font-size: 0.8rem; margin-bottom: 0.45rem;">
+          Interactive Interlinear Breakdown (tap any word)
+        </div>
+        <div class="interlinear-grid">
+          <template v-for="(tok, idx) in engTranslation.tokens" :key="idx">
+            <button
+              v-if="tok.is_word"
+              class="tok-chip"
+              :class="{ selected: selectedEngToken === tok, omitted: tok.omitted }"
+              @click="inspectEngToken(tok)"
+            >
+              <span class="tok-latin">{{ tok.original }}</span>
+              <span class="tok-gloss">{{ tok.omitted ? '(no article)' : tok.latin }}</span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div v-if="direction === 'en-la' && selectedEngToken" class="card">
+        <h3 style="margin: 0 0 0.6rem; color: var(--gold);">
+          Latin Candidates for: {{ selectedEngToken.original }}
+        </h3>
+        <div v-if="selectedEngToken.omitted" class="muted">
+          {{ selectedEngToken.note || 'Latin has no articles (the / a / an).' }}
+        </div>
+        <template v-else>
+          <div v-if="selectedEngToken.note" class="muted" style="font-size: 0.84rem; margin-bottom: 0.5rem;">
+            Note: {{ selectedEngToken.note }}
+          </div>
+          <div v-if="selectedEngToken.lemma && (!selectedEngToken.lookup || !selectedEngToken.lookup.found)" class="match-card">
+            <div style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              <div>
+                <strong>{{ selectedEngToken.lemma }}</strong>
+                <span v-if="selectedEngToken.pos_label" class="pill" style="margin-left: 0.45rem; font-size: 0.76rem;">{{ selectedEngToken.pos_label }}</span>
+              </div>
+              <button v-if="selectedEngToken.can_inflect && selectedEngToken.entry_id >= 0" class="btn gold" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" @click="loadParadigmForEntry(selectedEngToken.entry_id)">
+                {{ selectedEngToken.pos_label?.startsWith('V') ? 'Full Conjugation' : 'Full Declension' }}
+              </button>
+            </div>
+          </div>
+          <div v-else-if="!selectedEngToken.lookup || !selectedEngToken.lookup.found" class="muted">
+            No Latin dictionary match found.
+          </div>
+          <div v-for="(m, idx) in (selectedEngToken.lookup?.matches || [])" :key="idx" class="match-card">
+            <div style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              <div>
+                <strong>{{ m.lemma }}</strong>
+                <span v-if="m.pos_label" class="pill" style="margin-left: 0.45rem; font-size: 0.76rem;">{{ m.pos_label }}</span>
+                <span v-if="m.frequency" class="muted" style="margin-left: 0.45rem; font-size: 0.78rem;">({{ m.frequency }})</span>
+              </div>
+              <button v-if="m.can_inflect && m.entry_id >= 0" class="btn gold" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" @click="loadParadigmForEntry(m.entry_id)">
+                {{ m.pos === 'V' ? 'Full Conjugation' : 'Full Declension' }}
+              </button>
+            </div>
+            <div style="font-size: 0.92rem; margin-top: 0.35rem;">{{ m.meaning }}</div>
+          </div>
+        </template>
+      </div>
     </section>
 
     <!-- SINGLE-WORD LOOKUP -->
     <section v-else>
       <div class="card">
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
           <input
             v-model="wordInput"
             type="text"
-            placeholder="Enter a Latin word..."
+            style="flex: 1; min-width: 220px;"
+            :placeholder="direction === 'en-la' ? 'Enter an English word...' : 'Enter a Latin word...'"
             @keyup.enter="runWordLookup"
           />
+          <select v-if="direction === 'en-la'" v-model="engPosFilter" class="pos-select" @change="runWordLookup">
+            <option value="">All parts of speech</option>
+            <option value="N">Noun</option>
+            <option value="V">Verb</option>
+            <option value="ADJ">Adjective</option>
+            <option value="ADV">Adverb</option>
+            <option value="PREP">Preposition</option>
+            <option value="CONJ">Conjunction</option>
+            <option value="PRON">Pronoun</option>
+          </select>
           <button class="btn gold" @click="runWordLookup">Lookup</button>
         </div>
       </div>
 
-      <div v-if="wordResult" class="card">
+      <div v-if="direction === 'la-en' && wordResult" class="card">
         <h3 style="margin: 0 0 0.6rem; color: var(--gold);">Results for {{ wordResult.input }}</h3>
         <div v-if="!wordResult.found" class="muted">No dictionary match found.</div>
         <div v-for="(m, idx) in wordResult.matches" :key="idx" class="match-card">
@@ -266,6 +394,24 @@ onMounted(init)
           <div v-if="showRaw && m.raw_whitaker" class="muted" style="font-size: 0.76rem; margin-top: 0.3rem;">
             Whitaker: <code>{{ m.raw_whitaker }}</code>
           </div>
+        </div>
+      </div>
+
+      <div v-if="direction === 'en-la' && engResult" class="card">
+        <h3 style="margin: 0 0 0.6rem; color: var(--gold);">Latin matches for {{ engResult.query }}</h3>
+        <div v-if="!engResult.found" class="muted">No Latin dictionary match found.</div>
+        <div v-for="(m, idx) in engResult.matches" :key="idx" class="match-card">
+          <div style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            <div>
+              <strong>{{ m.lemma }}</strong>
+              <span v-if="m.pos_label" class="pill" style="margin-left: 0.45rem; font-size: 0.76rem;">{{ m.pos_label }}</span>
+              <span v-if="m.frequency" class="muted" style="margin-left: 0.45rem; font-size: 0.78rem;">({{ m.frequency }})</span>
+            </div>
+            <button v-if="m.can_inflect && m.entry_id >= 0" class="btn gold" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" @click="loadParadigmForEntry(m.entry_id)">
+              {{ m.pos === 'V' ? 'Full Conjugation' : 'Full Declension' }}
+            </button>
+          </div>
+          <div style="font-size: 0.92rem; margin-top: 0.35rem;">{{ m.meaning }}</div>
         </div>
       </div>
     </section>

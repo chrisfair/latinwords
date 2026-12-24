@@ -17,6 +17,7 @@ import (
 type Engine struct {
 	entries         []DictEntry
 	stemIndex       map[string][]stemRef // normalized stem -> list of (entryID, stemKey 1..4)
+	englishIndex    map[string][]englishRef
 	inflectByEnding map[string][]Inflection
 	inflectByPOS    map[string][]Inflection
 	uniques         map[string][]UniqueEntry
@@ -28,6 +29,13 @@ type Engine struct {
 type stemRef struct {
 	entryID int
 	stemKey int
+}
+
+type englishRef struct {
+	entryID  int
+	senseIdx uint8
+	exact    bool
+	primary  bool
 }
 
 // NewDefault loads the embedded Whitaker's WORDS dataset.
@@ -44,6 +52,7 @@ func LoadDir(dir string) (*Engine, error) {
 func LoadFS(fsys fs.FS) (*Engine, error) {
 	e := &Engine{
 		stemIndex:       make(map[string][]stemRef, 65536),
+		englishIndex:    make(map[string][]englishRef, 65536),
 		inflectByEnding: make(map[string][]Inflection, 512),
 		inflectByPOS:    make(map[string][]Inflection, 16),
 		uniques:         make(map[string][]UniqueEntry, 256),
@@ -66,6 +75,7 @@ func LoadFS(fsys fs.FS) (*Engine, error) {
 	if err := e.loadAddons(fsys, "ADDONS.LAT"); err != nil {
 		return nil, fmt.Errorf("load ADDONS.LAT: %w", err)
 	}
+	e.buildEnglishIndex()
 	return e, nil
 }
 

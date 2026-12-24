@@ -29,6 +29,8 @@ func Run(args []string, engine *whitaker.Engine, in io.Reader, out, errOut io.Wr
 		return runStats(rest, engine, out, errOut)
 	case "lookup", "word":
 		return runLookup(rest, engine, out, errOut)
+	case "english", "en", "en2la":
+		return runEnglish(rest, engine, out, errOut)
 	case "paradigm", "decline", "conjugate":
 		return runParadigm(rest, engine, out, errOut)
 	case "translate", "tr":
@@ -50,9 +52,10 @@ func printUsage(w io.Writer) {
 	fmt.Fprint(w, `latinwords — Go Whitaker's WORDS with Plain-English Grammar, Paradigms & Paragraph Translation
 
 Usage:
-  latinwords lookup [--json] [--raw] <word>
+  latinwords lookup [--en] [--pos POS] [--json] [--raw] <word>
+  latinwords english [--pos POS] [--json] <word...>
   latinwords paradigm [--json] [--tense PRES] [--mood IND] [--voice ACTIVE] [--gender M] <word>
-  latinwords translate [--json] [--interlinear] <latin text...>
+  latinwords translate [--to en|la] [--json] [--interlinear] <text...>
   latinwords stats [--json]
   latinwords repl
   latinwords <word>
@@ -94,12 +97,17 @@ func runLookup(args []string, engine *whitaker.Engine, out, errOut io.Writer) in
 	fs.SetOutput(errOut)
 	asJSON := fs.Bool("json", false, "Output JSON")
 	showRaw := fs.Bool("raw", false, "Include raw Whitaker shorthand")
+	fromEnglish := fs.Bool("en", false, "Look up an English word to find Latin matches")
+	posFilter := fs.String("pos", "", "Filter English->Latin matches by part of speech (N, V, ADJ, ADV, etc.)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if fs.NArg() == 0 {
-		fmt.Fprintln(errOut, "usage: latinwords lookup [--json] [--raw] <word>")
+		fmt.Fprintln(errOut, "usage: latinwords lookup [--en] [--pos POS] [--json] [--raw] <word>")
 		return 2
+	}
+	if *fromEnglish {
+		return printEnglishLookup(strings.Join(fs.Args(), " "), *posFilter, *asJSON, engine, out)
 	}
 	word := fs.Arg(0)
 	res := engine.Analyze(word)
@@ -134,6 +142,43 @@ func runLookup(args []string, engine *whitaker.Engine, out, errOut io.Writer) in
 		if *showRaw && m.RawWhitaker != "" {
 			fmt.Fprintf(out, "   Raw:     %s\n", m.RawWhitaker)
 		}
+	}
+	return 0
+}
+
+func runEnglish(args []string, engine *whitaker.Engine, out, errOut io.Writer) int {
+	fs := flag.NewFlagSet("english", flag.ContinueOnError)
+	fs.SetOutput(errOut)
+	asJSON := fs.Bool("json", false, "Output JSON")
+	posFilter := fs.String("pos", "", "Filter by part of speech (N, V, ADJ, ADV, PREP, CONJ, PRON)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if fs.NArg() == 0 {
+		fmt.Fprintln(errOut, "usage: latinwords english [--pos POS] [--json] <word...>")
+		return 2
+	}
+	return printEnglishLookup(strings.Join(fs.Args(), " "), *posFilter, *asJSON, engine, out)
+}
+
+func printEnglishLookup(query, posFilter string, asJSON bool, engine *whitaker.Engine, out io.Writer) int {
+	res := engine.LookupEnglish(query, posFilter)
+	if asJSON {
+		return writeJSON(out, res)
+	}
+	if !res.Found {
+		fmt.Fprintf(out, "No Latin matches found for %q.\n", query)
+		return 1
+	}
+	fmt.Fprintf(out, "English: %s\n", res.Query)
+	for i, m := range res.Matches {
+		fmt.Fprintf(out, "\n%d. %s", i+1, m.Lemma)
+		if m.Frequency != "" {
+			fmt.Fprintf(out, "  (%s)", m.Frequency)
+		}
+		fmt.Fprintln(out)
+		fmt.Fprintf(out, "   POS:     %s\n", m.POSLabel)
+		fmt.Fprintf(out, "   Meaning: %s\n", m.Meaning)
 	}
 	return 0
 }
@@ -241,7 +286,13 @@ func runTranslate(args []string, engine *whitaker.Engine, in io.Reader, out, err
 	fs.SetOutput(errOut)
 	asJSON := fs.Bool("json", false, "Output JSON")
 	interlinear := fs.Bool("interlinear", false, "Include word-by-word interlinear breakdown")
+	toLang := fs.String("to", "en", "Target language: en (Latin->English) or la (English->Latin)")
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	target := strings.ToLower(strings.TrimSpace(*toLang))
+	if target != "en" && target != "la" {
+		fmt.Fprintf(errOut, "invalid --to %q (expected \"en\" or \"la\")\n", *toLang)
 		return 2
 	}
 
@@ -257,8 +308,32 @@ func runTranslate(args []string, engine *whitaker.Engine, in io.Reader, out, err
 		text = strings.Join(fs.Args(), " ")
 	}
 	if text == "" {
-		fmt.Fprintln(errOut, "usage: latinwords translate [--json] [--interlinear] <latin text...>")
+		fmt.Fprintln(errOut, "usage: latinwords translate [--to en|la] [--json] [--interlinear] <text...>")
 		return 2
+	}
+
+	if target == "la" {
+		res := engine.TranslateEnglishToLatin(text)
+		if *asJSON {
+			return writeJSON(out, res)
+		}
+		fmt.Fprintf(out, "Approximate Latin (%d/%d words matched):\n%s\n", res.Matched, res.WordCount, res.Approximate)
+		if *interlinear {
+			fmt.Fprintln(out, "\nWord-by-Word Breakdown:")
+			for _, tok := range res.Tokens {
+				if !tok.IsWord {
+					continue
+				}
+				if tok.Omitted {
+					fmt.Fprintf(out, "  %-18s -> %-22s  (%s)\n", tok.Original, "(no article)", tok.Note)
+				} else if tok.POSLabel != "" {
+					fmt.Fprintf(out, "  %-18s -> %-22s  (%s)\n", tok.Original, tok.Latin, tok.POSLabel)
+				} else {
+					fmt.Fprintf(out, "  %-18s -> %s\n", tok.Original, tok.Latin)
+				}
+			}
+		}
+		return 0
 	}
 
 	res := engine.TranslateParagraph(text)
@@ -279,7 +354,7 @@ func runTranslate(args []string, engine *whitaker.Engine, in io.Reader, out, err
 }
 
 func runREPL(engine *whitaker.Engine, in io.Reader, out, errOut io.Writer) int {
-	fmt.Fprintln(out, "latinwords interactive mode — type a Latin word, ':p <word>' for paradigm, ':t <text>' to translate, or 'quit'.")
+	fmt.Fprintln(out, "latinwords interactive mode — type a Latin word, ':e <word>' (English->Latin), ':p <word>' for paradigm, ':t <text>' (Latin->English), ':el <text>' (English->Latin), or 'quit'.")
 	sc := bufio.NewScanner(in)
 	for {
 		fmt.Fprint(out, "latin> ")
@@ -296,6 +371,10 @@ func runREPL(engine *whitaker.Engine, in io.Reader, out, errOut io.Writer) int {
 		}
 		if strings.HasPrefix(line, ":p ") {
 			runParadigm([]string{strings.TrimSpace(line[3:])}, engine, out, errOut)
+		} else if strings.HasPrefix(line, ":e ") {
+			runEnglish([]string{strings.TrimSpace(line[3:])}, engine, out, errOut)
+		} else if strings.HasPrefix(line, ":el ") {
+			runTranslate([]string{"--to", "la", "--interlinear", strings.TrimSpace(line[4:])}, engine, in, out, errOut)
 		} else if strings.HasPrefix(line, ":t ") {
 			runTranslate([]string{"--interlinear", strings.TrimSpace(line[3:])}, engine, in, out, errOut)
 		} else if strings.Contains(line, " ") {

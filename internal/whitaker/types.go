@@ -167,3 +167,49 @@ type SampleText struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
 }
+
+// EnglishMatch represents one ranked Latin entry matching an English query.
+type EnglishMatch struct {
+	EntryID      int    `json:"entry_id"`
+	Lemma        string `json:"lemma"`
+	Headword     string `json:"headword"`
+	POS          string `json:"pos"`
+	POSLabel     string `json:"pos_label"`
+	Meaning      string `json:"meaning"`
+	MatchedSense string `json:"matched_sense,omitempty"`
+	Frequency    string `json:"frequency,omitempty"`
+	CanInflect   bool   `json:"can_inflect"`
+	Score        int    `json:"score"`
+}
+
+// EnglishLookup holds ranked Latin candidates for an English word or phrase.
+type EnglishLookup struct {
+	Query      string         `json:"query"`
+	Normalized string         `json:"normalized"`
+	POSFilter  string         `json:"pos_filter,omitempty"`
+	Found      bool           `json:"found"`
+	Matches    []EnglishMatch `json:"matches"`
+}
+
+// EnglishTranslatedToken is one token in an English-to-Latin word-for-word translation.
+type EnglishTranslatedToken struct {
+	Original   string        `json:"original"`
+	IsWord     bool          `json:"is_word"`
+	Omitted    bool          `json:"omitted,omitempty"`
+	Latin      string        `json:"latin,omitempty"`
+	Lemma      string        `json:"lemma,omitempty"`
+	POSLabel   string        `json:"pos_label,omitempty"`
+	Note       string        `json:"note,omitempty"`
+	EntryID    int           `json:"entry_id,omitempty"`
+	CanInflect bool          `json:"can_inflect,omitempty"`
+	Lookup     EnglishLookup `json:"lookup,omitempty"`
+}
+
+// EnglishTranslation holds the full word-for-word English-to-Latin output.
+type EnglishTranslation struct {
+	Source      string                   `json:"source"`
+	Approximate string                   `json:"approximate"`
+	Tokens      []EnglishTranslatedToken `json:"tokens"`
+	WordCount   int                      `json:"word_count"`
+	Matched     int                      `json:"matched"`
+}

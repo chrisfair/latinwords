@@ -26,6 +26,11 @@
   <url type="bugtracker">https://github.com/chrisfair/latinwords/issues</url>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="1.1.0" date="2026-12-24">
+      <description>
+        <p>Add bidirectional English-to-Latin single-word lookup (with part-of-speech filtering and English stemming) and approximate word-for-word English-to-Latin paragraph translation, CLI english/--to la commands and REPL shortcuts (:e, :el), and a Latin/English direction toggle in the GUI.</p>
+      </description>
+    </release>
     <release version="1.0.4" date="2026-12-24">
       <description>
         <p>Remove pre-filled startup text, sample preset buttons, and example words from input placeholders in the GUI.</p>

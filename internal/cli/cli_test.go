@@ -98,6 +98,15 @@ func TestCLICommands(t *testing.T) {
 	if code, out, _ := run([]string{"translate", "--interlinear", "In principio creavit Deus caelum et terram."}, ""); code != 0 || !strings.Contains(out, "Word-by-Word Breakdown:") {
 		t.Errorf("translate interlinear = (%d, %q)", code, out)
 	}
+	if code, out, _ := run([]string{"translate", "--to", "la", "--interlinear", "The Lord is good."}, ""); code != 0 || !strings.Contains(out, "Approximate Latin") || !strings.Contains(out, "(no article)") {
+		t.Errorf("translate --to la interlinear = (%d, %q)", code, out)
+	}
+	if code, out, _ := run([]string{"translate", "--to", "la", "--json", "Peace and love"}, ""); code != 0 || !strings.Contains(out, `"word_count": 3`) {
+		t.Errorf("translate --to la json = (%d, %q)", code, out)
+	}
+	if code, _, _ := run([]string{"translate", "--to", "fr", "Peace"}, ""); code != 2 {
+		t.Errorf("translate invalid --to = %d, want 2", code)
+	}
 	if code, out, _ := run([]string{"translate", "--json", "Pater noster"}, ""); code != 0 || !strings.Contains(out, `"word_count": 2`) {
 		t.Errorf("translate json = (%d, %q)", code, out)
 	}
@@ -108,9 +117,32 @@ func TestCLICommands(t *testing.T) {
 		t.Errorf("translate empty stdin = %d, want 2", code)
 	}
 
+	// English -> Latin CLI commands
+	if code, out, _ := run([]string{"english", "love"}, ""); code != 0 || !strings.Contains(out, "English: love") || !strings.Contains(out, "POS:") {
+		t.Errorf("english love = (%d, %q)", code, out)
+	}
+	if code, out, _ := run([]string{"en", "--pos", "V", "love"}, ""); code != 0 || !strings.Contains(out, "amo") {
+		t.Errorf("en --pos V love = (%d, %q)", code, out)
+	}
+	if code, out, _ := run([]string{"english", "--json", "bread"}, ""); code != 0 || !strings.Contains(out, `"found": true`) {
+		t.Errorf("english --json bread = (%d, %q)", code, out)
+	}
+	if code, out, _ := run([]string{"lookup", "--en", "--pos", "N", "bread"}, ""); code != 0 || !strings.Contains(out, "panis") {
+		t.Errorf("lookup --en bread = (%d, %q)", code, out)
+	}
+	if code, _, _ := run([]string{"english", "xyzzyplughnonexistent"}, ""); code != 1 {
+		t.Errorf("english unknown = %d, want 1", code)
+	}
+	if code, _, _ := run([]string{"english"}, ""); code != 2 {
+		t.Errorf("english missing arg = %d, want 2", code)
+	}
+	if code, _, _ := run([]string{"english", "--badflag"}, ""); code != 2 {
+		t.Errorf("english bad flag = %d, want 2", code)
+	}
+
 	// REPL interactive session
-	replIn := "dominus\n:p panem\n:t Pater noster\nAve Maria\n\nquit\n"
-	if code, out, _ := run([]string{"repl"}, replIn); code != 0 || !strings.Contains(out, "Word: dominus") || !strings.Contains(out, "Nominative") || !strings.Contains(out, "Approximate English") {
+	replIn := "dominus\n:e bread\n:el The Lord is good\n:p panem\n:t Pater noster\nAve Maria\n\nquit\n"
+	if code, out, _ := run([]string{"repl"}, replIn); code != 0 || !strings.Contains(out, "Word: dominus") || !strings.Contains(out, "English: bread") || !strings.Contains(out, "Approximate Latin") || !strings.Contains(out, "Nominative") || !strings.Contains(out, "Approximate English") {
 		t.Errorf("repl = (%d, %q)", code, out)
 	}
 

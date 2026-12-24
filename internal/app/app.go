@@ -32,6 +32,16 @@ func (a *App) TranslateParagraph(text string) whitaker.ParagraphTranslation {
 	return a.engine.TranslateParagraph(text)
 }
 
+// LookupEnglish searches Whitaker entries matching an English word or phrase.
+func (a *App) LookupEnglish(word, posFilter string) whitaker.EnglishLookup {
+	return a.engine.LookupEnglish(word, posFilter)
+}
+
+// TranslateEnglishToLatin produces an approximate word-for-word Latin translation.
+func (a *App) TranslateEnglishToLatin(text string) whitaker.EnglishTranslation {
+	return a.engine.TranslateEnglishToLatin(text)
+}
+
 // GetParadigmForWord returns the full declension or conjugation for a Latin word.
 func (a *App) GetParadigmForWord(word string) (whitaker.Paradigm, error) {
 	return a.engine.ParadigmForWord(word)

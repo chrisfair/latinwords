@@ -45,4 +45,14 @@ func TestAppServiceMethods(t *testing.T) {
 	if tr.WordCount != 6 || tr.Matched < 5 {
 		t.Fatalf("TranslateParagraph unexpected: %d/%d", tr.Matched, tr.WordCount)
 	}
+
+	el := a.LookupEnglish("bread", "N")
+	if !el.Found || len(el.Matches) == 0 {
+		t.Fatalf("LookupEnglish(bread, N) not found")
+	}
+
+	etr := a.TranslateEnglishToLatin("The Lord is my light.")
+	if etr.WordCount != 5 || etr.Matched < 4 {
+		t.Fatalf("TranslateEnglishToLatin unexpected: %d/%d", etr.Matched, etr.WordCount)
+	}
 }
